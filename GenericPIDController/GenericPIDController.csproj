@@ -16,10 +16,6 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.15" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="UI\" />
-  </ItemGroup>
-
 	<Target Name="PackageAresDriver" AfterTargets="Build">
 		<PropertyGroup>
 			<StagingFolder>$(ProjectDir)obj\AresStaging\</StagingFolder>

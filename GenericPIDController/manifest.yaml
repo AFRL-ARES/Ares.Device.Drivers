@@ -1,13 +1,9 @@
-# ARES Device Driver Manifest
-# Target: Generic PID Controller
-
 device_type_name: "Generic PID Controller"
 driver_id: "generic_pid_controller_v1"
 version: "1.0.0"
 connection_type: "None"
 assembly_name: "GenericPIDController.dll"
 
-# Settings required when adding the controller through the ARES UI
 settings:
   - key: "Kp"
     display_name: "Proportional Gain"
@@ -38,3 +34,63 @@ settings:
     display_name: "Derivative Filter Coefficient"
     type: "number"
     description: "Weight of the newest derivative sample, from 0 (fully filtered) to 1 (unfiltered)."
+
+  - key: "AutoTuneLambdaSeconds"
+    display_name: "Auto-Tune Lambda"
+    type: "number"
+    description: "Desired conservative closed-loop time constant in seconds for active IMC/Lambda tuning."
+
+  - key: "AutoTuneMethod"
+    display_name: "Auto-Tune Method"
+    type: "string"
+    description: "Step-response tuning method: IMC, Lambda, or CohenCoon."
+    constraints:
+      options:
+      - "IMC"
+      - "Lambda"
+      - "CohenCoon"
+
+  - key: "AutoTuneBaselineOutput"
+    display_name: "Auto-Tune Baseline Output"
+    type: "number"
+    description: "Output held while the process reaches a stable baseline before applying the tuning step."
+
+  - key: "AutoTuneOutputStep"
+    display_name: "Auto-Tune Output Step"
+    type: "number"
+    description: "Signed output step applied during active step-response tuning."
+
+  - key: "InputResolution"
+    display_name: "Input Resolution"
+    type: "number"
+    description: "Setpoint and measurement increment. Use zero to keep full numeric precision."
+
+  - key: "OutputResolution"
+    display_name: "Output Resolution"
+    type: "number"
+    description: "Actuator command increment. Use zero to keep full numeric precision."
+
+  - key: "AutoTuneMaximumDurationSeconds"
+    display_name: "Auto-Tune Maximum Duration"
+    type: "number"
+    description: "Maximum duration in seconds for a tuning experiment before it is rejected."
+
+  - key: "AutoTuneMinimumResponseDurationSeconds"
+    display_name: "Auto-Tune Minimum Response Duration"
+    type: "number"
+    description: "Minimum time in seconds to hold the output step before the response may be accepted as settled."
+
+  - key: "AutoTuneSettledSlopeTolerance"
+    display_name: "Auto-Tune Settled Slope Tolerance"
+    type: "number"
+    description: "Maximum absolute measurement change per second for a response sample to be considered settled."
+
+  - key: "AutoTuneRequiredSettledSamples"
+    display_name: "Auto-Tune Required Settled Samples"
+    type: "number"
+    description: "Number of consecutive samples that must satisfy the settled slope tolerance."
+
+  - key: "AutoTuneApplyGains"
+    display_name: "Automatically Apply Tuned Gains"
+    type: "boolean"
+    description: "When true, valid recommended gains replace the active PID gains; otherwise they are reported only."
