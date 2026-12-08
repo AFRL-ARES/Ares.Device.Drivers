@@ -2,6 +2,7 @@ using Ares.Datamodel;
 using Ares.Datamodel.Device;
 using Ares.Datamodel.Extensions;
 using GenericPIDController;
+using GenericPIDController.AutoTuning;
 using Google.Protobuf.WellKnownTypes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -167,6 +168,8 @@ public sealed class PIDControllerTests
   {
     using var controller = CreateController(kp: 1, ki: 0.1, kd: 0, minOutput: 0, maxOutput: 100, lambda: 1);
     controller.EnableAutoTuning();
+    controller.StartAutoTuning(new AutoTuneRequest(
+      StepResponseTuningMethod.IMC, 0, 10, 1, 300, 60, 0.02, 5, true));
 
     for(var i = 0; i < 65; i++)
       controller.Calculate(0, 0, Seconds(1));
@@ -210,13 +213,13 @@ public sealed class PIDControllerTests
     double derivativeFilterCoefficient = 1,
     double lambda = 3)
   {
-    var settings = AresStructHelper.CreateNumberStruct(PIDController.KpSettingKey, kp)
-      .AddNumber(PIDController.KiSettingKey, ki)
-      .AddNumber(PIDController.KdSettingKey, kd)
-      .AddNumber(PIDController.MinOutputSettingKey, minOutput)
-      .AddNumber(PIDController.MaxOutputSettingKey, maxOutput)
-      .AddNumber(PIDController.DerivativeFilterCoefficientSettingKey, derivativeFilterCoefficient)
-      .AddNumber(PIDController.AutoTuneLambdaSecondsSettingKey, lambda);
+    var settings = AresStructHelper.CreateNumberStruct(PIDController._kpSettingKey, kp)
+      .AddNumber(PIDController._kiSettingKey, ki)
+      .AddNumber(PIDController._kdSettingKey, kd)
+      .AddNumber(PIDController._minOutputSettingKey, minOutput)
+      .AddNumber(PIDController._maxOutputSettingKey, maxOutput)
+      .AddNumber(PIDController._derivativeFilterCoefficientSettingKey, derivativeFilterCoefficient)
+      .AddNumber(PIDController._autoTuneLambdaSecondsSettingKey, lambda);
 
     var connectionInfo = new DeviceConnectionInfo
     {

@@ -142,8 +142,11 @@ internal sealed class StepResponseAutoTuner
     return true;
   }
 
-  private static double GainLimit(double configuredGain) => Math.Max(1, Math.Abs(configuredGain) * MaximumGainScale);
-  private static double Clamp(double value, double minimum, double maximum) => Math.Min(Math.Max(value, minimum), maximum);
+  private static double GainLimit(double configuredGain) 
+    => Math.Max(1, Math.Abs(configuredGain) * MaximumGainScale);
+  
+  private static double Clamp(double value, double minimum, double maximum) 
+    => Math.Min(Math.Max(value, minimum), maximum);
 
   private sealed class Experiment(double baselineOutput, double excitationOutput)
   {

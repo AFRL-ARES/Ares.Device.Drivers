@@ -18,33 +18,25 @@ namespace GenericPIDController;
 /// </summary>
 public sealed class PIDController : AresDevice, IPIDController
 {
-  public const string KpSettingKey = "Kp";
-  public const string KiSettingKey = "Ki";
-  public const string KdSettingKey = "Kd";
-  public const string MinOutputSettingKey = "MinOutput";
-  public const string MaxOutputSettingKey = "MaxOutput";
-  public const string DerivativeFilterCoefficientSettingKey = "DerivativeFilterCoefficient";
-  public const string AutoTuneLambdaSecondsSettingKey = "AutoTuneLambdaSeconds";
-  public const string AutoTuneMethodSettingKey = "AutoTuneMethod";
-  public const string AutoTuneBaselineOutputSettingKey = "AutoTuneBaselineOutput";
-  public const string AutoTuneOutputStepSettingKey = "AutoTuneOutputStep";
+  public const string _kpSettingKey = "Kp";
+  public const string _kiSettingKey = "Ki";
+  public const string _kdSettingKey = "Kd";
+  public const string _minOutputSettingKey = "MinOutput";
+  public const string _maxOutputSettingKey = "MaxOutput";
+  public const string _derivativeFilterCoefficientSettingKey = "DerivativeFilterCoefficient";
+  public const string _autoTuneLambdaSecondsSettingKey = "AutoTuneLambdaSeconds";
+
+  public const string KpSettingKey = _kpSettingKey;
+  public const string KiSettingKey = _kiSettingKey;
+  public const string KdSettingKey = _kdSettingKey;
+  public const string MinOutputSettingKey = _minOutputSettingKey;
+  public const string MaxOutputSettingKey = _maxOutputSettingKey;
+  public const string DerivativeFilterCoefficientSettingKey = _derivativeFilterCoefficientSettingKey;
   public const string InputResolutionSettingKey = "InputResolution";
   public const string OutputResolutionSettingKey = "OutputResolution";
-  public const string AutoTuneMaximumDurationSecondsSettingKey = "AutoTuneMaximumDurationSeconds";
-  public const string AutoTuneMinimumResponseDurationSecondsSettingKey = "AutoTuneMinimumResponseDurationSeconds";
-  public const string AutoTuneSettledSlopeToleranceSettingKey = "AutoTuneSettledSlopeTolerance";
-  public const string AutoTuneRequiredSettledSamplesSettingKey = "AutoTuneRequiredSettledSamples";
-  public const string AutoTuneApplyGainsSettingKey = "AutoTuneApplyGains";
 
   private const double DefaultDerivativeFilterCoefficient = 1;
-  private const double DefaultAutoTuneLambdaSeconds = 3;
-  private const double DefaultAutoTuneBaselineOutput = 0;
-  private const double DefaultAutoTuneOutputStep = 10;
-  private const double DefaultAutoTuneMaximumDurationSeconds = 300;
-  private const double DefaultAutoTuneMinimumResponseDurationSeconds = 60;
-  private const double DefaultAutoTuneSettledSlopeTolerance = 0.02;
-  private const int DefaultAutoTuneRequiredSettledSamples = 5;
-  private const StepResponseTuningMethod DefaultAutoTuneMethod = StepResponseTuningMethod.IMC;
+
   private const double MaximumIntegralMagnitude = double.MaxValue / 4;
 
   private readonly ILogger _logger;
@@ -66,20 +58,13 @@ public sealed class PIDController : AresDevice, IPIDController
   private double _configuredKp;
   private double _configuredKi;
   private double _configuredKd;
-  private double _autoTuneLambdaSeconds = DefaultAutoTuneLambdaSeconds;
-  private double _autoTuneBaselineOutput = DefaultAutoTuneBaselineOutput;
-  private double _autoTuneOutputStep = DefaultAutoTuneOutputStep;
   private double _inputResolution;
   private double _outputResolution;
-  private double _autoTuneMaximumDurationSeconds = DefaultAutoTuneMaximumDurationSeconds;
-  private double _autoTuneMinimumResponseDurationSeconds = DefaultAutoTuneMinimumResponseDurationSeconds;
-  private double _autoTuneSettledSlopeTolerance = DefaultAutoTuneSettledSlopeTolerance;
-  private int _autoTuneRequiredSettledSamples = DefaultAutoTuneRequiredSettledSamples;
   private double _elapsedSeconds;
-  private bool _autoTuneApplyGains = true;
+  private AutoTuneRequest? _autoTuneRequest;
   private bool _autoTuningEnabled;
+  private bool _autoTuneStartRequested;
   private string _autoTuneStatus = "Disabled";
-  private StepResponseTuningMethod _autoTuneMethod = DefaultAutoTuneMethod;
   private readonly StepResponseAutoTuner _stepResponseAutoTuner;
 
   public PIDController(DeviceConnectionInfo connectionInfo, ILogger logger) : base(connectionInfo)
@@ -103,17 +88,8 @@ public sealed class PIDController : AresDevice, IPIDController
       .AddEntry(MinOutputSettingKey, AresDataType.Number, false)
       .AddEntry(MaxOutputSettingKey, AresDataType.Number, false)
       .AddEntry(DerivativeFilterCoefficientSettingKey, AresDataType.Number, true)
-      .AddEntry(AutoTuneLambdaSecondsSettingKey, AresDataType.Number, true)
-      .AddEntry(AutoTuneMethodSettingKey, AresDataType.String, true, System.Enum.GetNames<StepResponseTuningMethod>())
-      .AddEntry(AutoTuneBaselineOutputSettingKey, AresDataType.Number, true)
-      .AddEntry(AutoTuneOutputStepSettingKey, AresDataType.Number, true)
       .AddEntry(InputResolutionSettingKey, AresDataType.Number, true)
-      .AddEntry(OutputResolutionSettingKey, AresDataType.Number, true)
-      .AddEntry(AutoTuneMaximumDurationSecondsSettingKey, AresDataType.Number, true)
-      .AddEntry(AutoTuneMinimumResponseDurationSecondsSettingKey, AresDataType.Number, true)
-      .AddEntry(AutoTuneSettledSlopeToleranceSettingKey, AresDataType.Number, true)
-      .AddEntry(AutoTuneRequiredSettledSamplesSettingKey, AresDataType.Number, true)
-      .AddEntry(AutoTuneApplyGainsSettingKey, AresDataType.Boolean, true);
+      .AddEntry(OutputResolutionSettingKey, AresDataType.Number, true);
 
     StateSchema
       .AddEntry("Setpoint", AresDataType.Number, false)
@@ -130,7 +106,6 @@ public sealed class PIDController : AresDevice, IPIDController
       .AddEntry("ActiveKi", AresDataType.Number, false)
       .AddEntry("ActiveKd", AresDataType.Number, false)
       .AddEntry("AutoTuningEnabled", AresDataType.Boolean, false)
-      .AddEntry("AutoTuneMethod", AresDataType.String, false)
       .AddEntry("AutoTuneStatus", AresDataType.String, false)
       .AddEntry("AutoTunePhase", AresDataType.String, false)
       .AddEntry("AutoTuneExcitationOutput", AresDataType.Number, false)
@@ -171,8 +146,28 @@ public sealed class PIDController : AresDevice, IPIDController
     {
       ObjectDisposedException.ThrowIf(_disposed, this);
       _autoTuningEnabled = true;
-      _autoTuneStatus = "Armed";
+      _autoTuneStatus = "Enabled";
+      state = CreateCurrentState();
+    }
+
+    PublishState(state);
+  }
+
+  public void StartAutoTuning(AutoTuneRequest request)
+  {
+    ArgumentNullException.ThrowIfNull(request);
+    AresStruct state;
+    lock(_sync)
+    {
+      ObjectDisposedException.ThrowIf(_disposed, this);
+      if(!_autoTuningEnabled)
+        throw new InvalidOperationException("Auto-tuning is disabled. Enable it before starting an experiment.");
+
+      ApplyAutoTuneRequest(request);
       ClearAutoTuneState();
+      _autoTuneRequest = request;
+      _autoTuneStartRequested = true;
+      _autoTuneStatus = "Armed";
       state = CreateCurrentState();
     }
 
@@ -186,6 +181,7 @@ public sealed class PIDController : AresDevice, IPIDController
     {
       ObjectDisposedException.ThrowIf(_disposed, this);
       _autoTuningEnabled = false;
+      _autoTuneStartRequested = false;
       _autoTuneStatus = "Disabled";
       ClearAutoTuneState();
       state = CreateCurrentState();
@@ -205,7 +201,8 @@ public sealed class PIDController : AresDevice, IPIDController
       Kd = _configuredKd;
       ClearControllerState();
       ClearAutoTuneState();
-      _autoTuneStatus = _autoTuningEnabled ? "Armed" : "Disabled";
+      _autoTuneStartRequested = false;
+      _autoTuneStatus = _autoTuningEnabled ? "Enabled" : "Disabled";
       state = CreateCurrentState();
     }
 
@@ -231,7 +228,8 @@ public sealed class PIDController : AresDevice, IPIDController
 
       ClearControllerState();
       ClearAutoTuneState();
-      _autoTuneStatus = _autoTuningEnabled ? "Armed" : "Disabled";
+      _autoTuneStartRequested = false;
+      _autoTuneStatus = _autoTuningEnabled ? "Enabled" : "Disabled";
       Status = new DeviceOperationalStatus
       {
         OperationalState = OperationalState.Active,
@@ -264,7 +262,7 @@ public sealed class PIDController : AresDevice, IPIDController
       measurement = Quantize(measurement, _inputResolution);
       _elapsedSeconds += deltaSeconds;
 
-      if(_autoTuningEnabled && _stepResponseAutoTuner.IsActive)
+      if(_autoTuningEnabled && _autoTuneStartRequested && _stepResponseAutoTuner.IsActive)
       {
         var autoTuneOutput = ProcessAutoTuneSample(measurement, deltaSeconds, setpoint);
         if(autoTuneOutput.HasValue)
@@ -332,7 +330,7 @@ public sealed class PIDController : AresDevice, IPIDController
       if(!double.IsFinite(output))
         throw new ArithmeticException("The PID output exceeded the finite numeric range.");
 
-      if(_autoTuningEnabled)
+      if(_autoTuningEnabled && _autoTuneStartRequested)
       {
         var autoTuneOutput = ProcessAutoTuneSample(measurement, deltaSeconds, setpoint);
         if(autoTuneOutput.HasValue)
@@ -377,6 +375,9 @@ public sealed class PIDController : AresDevice, IPIDController
         case "EnableAutoTuning":
           EnableAutoTuning();
           return Task.FromResult(new CommandResult { Success = true });
+        case "StartAutoTuning":
+          StartAutoTuning(ParseAutoTuneRequest(arguments));
+          return Task.FromResult(new CommandResult { Success = true });
         case "DisableAutoTuning":
           DisableAutoTuning();
           return Task.FromResult(new CommandResult { Success = true });
@@ -417,7 +418,8 @@ public sealed class PIDController : AresDevice, IPIDController
       ObjectDisposedException.ThrowIf(_disposed, this);
       ClearControllerState();
       ClearAutoTuneState();
-      _autoTuneStatus = _autoTuningEnabled ? "Armed" : "Disabled";
+      _autoTuneStartRequested = false;
+      _autoTuneStatus = _autoTuningEnabled ? "Enabled" : "Disabled";
       state = CreateCurrentState();
     }
 
@@ -438,7 +440,8 @@ public sealed class PIDController : AresDevice, IPIDController
       _settingsAreValid = true;
       ClearControllerState();
       ClearAutoTuneState();
-      _autoTuneStatus = _autoTuningEnabled ? "Armed" : "Disabled";
+      _autoTuneStartRequested = false;
+      _autoTuneStatus = _autoTuningEnabled ? "Enabled" : "Disabled";
       state = CreateCurrentState();
     }
 
@@ -456,7 +459,6 @@ public sealed class PIDController : AresDevice, IPIDController
       .AddEntry("ActiveKi", AresSchemaBuilder.NumberEntry().Build())
       .AddEntry("ActiveKd", AresSchemaBuilder.NumberEntry().Build())
       .AddEntry("AutoTuningEnabled", AresSchemaBuilder.Entry(AresDataType.Boolean).Build())
-      .AddEntry("AutoTuneMethod", AresSchemaBuilder.Entry(AresDataType.String).Build())
       .Build();
 
     return Task.FromResult(new List<DeviceCommandDescriptor>
@@ -469,7 +471,23 @@ public sealed class PIDController : AresDevice, IPIDController
       new()
       {
         Name = "EnableAutoTuning",
-        Description = "Enables optional passive step-response auto-tuning. User-provided gains are preserved."
+        Description = "Allows auto-tuning commands without starting an experiment. User-provided gains are preserved."
+      },
+      new()
+      {
+        Name = "StartAutoTuning",
+        Description = "Starts one active step-response auto-tuning experiment using runtime parameters.",
+        InputSchema = AresSchemaBuilder.Empty()
+          .AddEntry("Method", AresSchemaBuilder.Entry(AresDataType.String).Build())
+          .AddEntry("BaselineOutput", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("OutputStep", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("LambdaSeconds", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("MaximumDurationSeconds", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("MinimumResponseDurationSeconds", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("SettledSlopeTolerance", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("RequiredSettledSamples", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("ApplyGains", AresSchemaBuilder.Entry(AresDataType.Boolean).Build())
+          .Build()
       },
       new()
       {
@@ -490,7 +508,7 @@ public sealed class PIDController : AresDevice, IPIDController
       new()
       {
         Name = "Calculate",
-        Description = "Performs a PID calculation and, when enabled, passively analyzes the sample for step-response auto-tuning.",
+        Description = "Performs a PID calculation and returns the active controller output.",
         InputSchema = AresSchemaBuilder.Empty()
           .AddEntry(PIDControllerCommandParameter.Measurement.ToString(), AresSchemaBuilder.FloatEntry().Build())
           .AddEntry(PIDControllerCommandParameter.Setpoint.ToString(), AresSchemaBuilder.FloatEntry().Build())
@@ -551,7 +569,6 @@ public sealed class PIDController : AresDevice, IPIDController
     => AresStructHelper.CreateNumberStruct("ConfiguredKp", _configuredKp)
       .AddNumber("ConfiguredKi", _configuredKi)
       .AddNumber("ConfiguredKd", _configuredKd)
-      .AddString("AutoTuneMethod", _autoTuneMethod.ToString())
       .AddNumber("ActiveKp", Kp)
       .AddNumber("ActiveKi", Ki)
       .AddNumber("ActiveKd", Kd)
@@ -577,13 +594,6 @@ public sealed class PIDController : AresDevice, IPIDController
       return false;
     }
 
-    var lambda = _autoTuneLambdaSeconds;
-    if(settings.Fields.TryGetValue(AutoTuneLambdaSecondsSettingKey, out var lambdaValue)
-      && !TryGetNumber(lambdaValue, out lambda))
-    {
-      error = "AutoTuneLambdaSeconds must be a finite positive number.";
-      return false;
-    }
 
     if(minOutput > maxOutput)
     {
@@ -597,65 +607,7 @@ public sealed class PIDController : AresDevice, IPIDController
       return false;
     }
 
-    if(lambda <= 0)
-    {
-      error = "AutoTuneLambdaSeconds must be positive.";
-      return false;
-    }
 
-    var baselineOutput = _autoTuneBaselineOutput;
-    if(settings.Fields.TryGetValue(AutoTuneBaselineOutputSettingKey, out var baselineOutputValue)
-      && !TryGetNumber(baselineOutputValue, out baselineOutput))
-    {
-      error = "AutoTuneBaselineOutput must be a finite number.";
-      return false;
-    }
-
-    var outputStep = _autoTuneOutputStep;
-    if(settings.Fields.TryGetValue(AutoTuneOutputStepSettingKey, out var outputStepValue)
-      && !TryGetNumber(outputStepValue, out outputStep))
-    {
-      error = "AutoTuneOutputStep must be a finite nonzero number.";
-      return false;
-    }
-
-    var maximumDurationSeconds = _autoTuneMaximumDurationSeconds;
-    if(settings.Fields.TryGetValue(AutoTuneMaximumDurationSecondsSettingKey, out var maximumDurationValue)
-      && !TryGetNumber(maximumDurationValue, out maximumDurationSeconds))
-    {
-      error = "AutoTuneMaximumDurationSeconds must be a finite positive number.";
-      return false;
-    }
-
-    var minimumResponseDurationSeconds = _autoTuneMinimumResponseDurationSeconds;
-    if(settings.Fields.TryGetValue(AutoTuneMinimumResponseDurationSecondsSettingKey, out var minimumResponseDurationValue)
-      && !TryGetNumber(minimumResponseDurationValue, out minimumResponseDurationSeconds))
-    {
-      error = "AutoTuneMinimumResponseDurationSeconds must be a finite nonnegative number.";
-      return false;
-    }
-
-    var settledSlopeTolerance = _autoTuneSettledSlopeTolerance;
-    if(settings.Fields.TryGetValue(AutoTuneSettledSlopeToleranceSettingKey, out var settledSlopeToleranceValue)
-      && !TryGetNumber(settledSlopeToleranceValue, out settledSlopeTolerance))
-    {
-      error = "AutoTuneSettledSlopeTolerance must be a finite positive measurement rate.";
-      return false;
-    }
-
-    var requiredSettledSamples = _autoTuneRequiredSettledSamples;
-    if(settings.Fields.TryGetValue(AutoTuneRequiredSettledSamplesSettingKey, out var requiredSettledSamplesValue))
-    {
-      if(!TryGetNumber(requiredSettledSamplesValue, out var requiredSettledSamplesNumber)
-        || requiredSettledSamplesNumber < 1
-        || requiredSettledSamplesNumber != Math.Truncate(requiredSettledSamplesNumber)
-        || requiredSettledSamplesNumber > int.MaxValue)
-      {
-        error = "AutoTuneRequiredSettledSamples must be a positive integer.";
-        return false;
-      }
-      requiredSettledSamples = (int)requiredSettledSamplesNumber;
-    }
 
     var inputResolution = _inputResolution;
     if(settings.Fields.TryGetValue(InputResolutionSettingKey, out var inputResolutionValue)
@@ -673,33 +625,9 @@ public sealed class PIDController : AresDevice, IPIDController
       return false;
     }
 
-    if(outputStep == 0 || baselineOutput < minOutput || baselineOutput > maxOutput
-      || maximumDurationSeconds <= 0 || minimumResponseDurationSeconds < 0
-      || minimumResponseDurationSeconds >= maximumDurationSeconds || settledSlopeTolerance <= 0
-      || inputResolution < 0 || outputResolution < 0)
+    if(inputResolution < 0 || outputResolution < 0)
     {
-      error = "Auto-tune durations, step, and settling tolerance are invalid.";
-      return false;
-    }
-
-    var applyGains = _autoTuneApplyGains;
-    if(settings.Fields.TryGetValue(AutoTuneApplyGainsSettingKey, out var applyGainsValue))
-    {
-      if(!applyGainsValue.HasBoolValue)
-      {
-        error = "AutoTuneApplyGains must be a boolean.";
-        return false;
-      }
-      applyGains = applyGainsValue.BoolValue;
-    }
-
-    var method = _autoTuneMethod;
-    if(settings.Fields.TryGetValue(AutoTuneMethodSettingKey, out var methodValue)
-      && (!methodValue.HasStringValue
-        || !System.Enum.TryParse(methodValue.StringValue, true, out method)
-        || !System.Enum.IsDefined(method)))
-    {
-      error = "AutoTuneMethod must be IMC, Lambda, or CohenCoon.";
+      error = "InputResolution and OutputResolution must be nonnegative.";
       return false;
     }
 
@@ -713,17 +641,8 @@ public sealed class PIDController : AresDevice, IPIDController
     MinOutput = minOutput;
     MaxOutput = maxOutput;
     DerivativeFilterCoefficient = derivativeFilter;
-    _autoTuneLambdaSeconds = lambda;
-    _autoTuneBaselineOutput = baselineOutput;
-    _autoTuneOutputStep = outputStep;
     _inputResolution = inputResolution;
     _outputResolution = outputResolution;
-    _autoTuneMaximumDurationSeconds = maximumDurationSeconds;
-    _autoTuneMinimumResponseDurationSeconds = minimumResponseDurationSeconds;
-    _autoTuneSettledSlopeTolerance = settledSlopeTolerance;
-    _autoTuneRequiredSettledSamples = requiredSettledSamples;
-    _autoTuneApplyGains = applyGains;
-    _autoTuneMethod = method;
     error = string.Empty;
     return true;
   }
@@ -735,17 +654,8 @@ public sealed class PIDController : AresDevice, IPIDController
       .AddNumber(MinOutputSettingKey, MinOutput)
       .AddNumber(MaxOutputSettingKey, MaxOutput)
       .AddNumber(DerivativeFilterCoefficientSettingKey, DerivativeFilterCoefficient)
-      .AddNumber(AutoTuneLambdaSecondsSettingKey, _autoTuneLambdaSeconds)
-      .AddString(AutoTuneMethodSettingKey, _autoTuneMethod.ToString())
-      .AddNumber(AutoTuneBaselineOutputSettingKey, _autoTuneBaselineOutput)
-      .AddNumber(AutoTuneOutputStepSettingKey, _autoTuneOutputStep)
       .AddNumber(InputResolutionSettingKey, _inputResolution)
-      .AddNumber(OutputResolutionSettingKey, _outputResolution)
-      .AddNumber(AutoTuneMaximumDurationSecondsSettingKey, _autoTuneMaximumDurationSeconds)
-      .AddNumber(AutoTuneMinimumResponseDurationSecondsSettingKey, _autoTuneMinimumResponseDurationSeconds)
-      .AddNumber(AutoTuneSettledSlopeToleranceSettingKey, _autoTuneSettledSlopeTolerance)
-      .AddNumber(AutoTuneRequiredSettledSamplesSettingKey, _autoTuneRequiredSettledSamples)
-      .AddBool(AutoTuneApplyGainsSettingKey, _autoTuneApplyGains);
+      .AddNumber(OutputResolutionSettingKey, _outputResolution);
 
   private AresStruct CreateCurrentState()
     => CreateState(
@@ -773,7 +683,6 @@ public sealed class PIDController : AresDevice, IPIDController
       .AddNumber("ActiveKi", Ki)
       .AddNumber("ActiveKd", Kd)
       .AddBool("AutoTuningEnabled", _autoTuningEnabled)
-      .AddString("AutoTuneMethod", _autoTuneMethod.ToString())
       .AddString("AutoTuneStatus", _autoTuneStatus)
       .AddString("AutoTunePhase", _stepResponseAutoTuner.Phase)
       .AddNumber("AutoTuneExcitationOutput", _stepResponseAutoTuner.ForcedOutput ?? 0)
@@ -803,16 +712,60 @@ public sealed class PIDController : AresDevice, IPIDController
     _stepResponseAutoTuner.Reset();
   }
 
+  private void ApplyAutoTuneRequest(AutoTuneRequest request)
+  {
+    if(!double.IsFinite(request.BaselineOutput) || request.BaselineOutput < MinOutput || request.BaselineOutput > MaxOutput
+      || !double.IsFinite(request.OutputStep) || request.OutputStep == 0
+      || !double.IsFinite(request.LambdaSeconds) || request.LambdaSeconds <= 0
+      || !double.IsFinite(request.MaximumDurationSeconds) || request.MaximumDurationSeconds <= 0
+      || !double.IsFinite(request.MinimumResponseDurationSeconds) || request.MinimumResponseDurationSeconds < 0
+      || request.MinimumResponseDurationSeconds >= request.MaximumDurationSeconds
+      || !double.IsFinite(request.SettledSlopeTolerance) || request.SettledSlopeTolerance <= 0
+      || request.RequiredSettledSamples < 1)
+      throw new ArgumentException("Auto-tune request contains invalid parameters.", nameof(request));
+
+    _autoTuneRequest = request;
+  }
+
+  private static AutoTuneRequest ParseAutoTuneRequest(List<DeviceCommandArgument> arguments)
+  {
+    var defaults = AutoTuneRequest.Default;
+    var method = GetString(arguments, "Method", defaults.Method.ToString());
+    if(!System.Enum.TryParse<StepResponseTuningMethod>(method, true, out var parsedMethod))
+      throw new ArgumentException("Method must be IMC, Lambda, or CohenCoon.");
+
+    return new AutoTuneRequest(parsedMethod,
+      GetNumber(arguments, "BaselineOutput", defaults.BaselineOutput),
+      GetNumber(arguments, "OutputStep", defaults.OutputStep),
+      GetNumber(arguments, "LambdaSeconds", defaults.LambdaSeconds),
+      GetNumber(arguments, "MaximumDurationSeconds", defaults.MaximumDurationSeconds),
+      GetNumber(arguments, "MinimumResponseDurationSeconds", defaults.MinimumResponseDurationSeconds),
+      GetNumber(arguments, "SettledSlopeTolerance", defaults.SettledSlopeTolerance),
+      (int)GetNumber(arguments, "RequiredSettledSamples", defaults.RequiredSettledSamples),
+      GetBool(arguments, "ApplyGains", defaults.ApplyGains));
+  }
+
+  private static double GetNumber(List<DeviceCommandArgument> arguments, string name, double fallback)
+    => arguments.FirstOrDefault(a => a.ArgName == name)?.ArgValue.TryGetNumericValue(out var value) == true ? value : fallback;
+
+  private static string GetString(List<DeviceCommandArgument> arguments, string name, string fallback)
+    => arguments.FirstOrDefault(a => a.ArgName == name)?.ArgValue.StringValue ?? fallback;
+
+  private static bool GetBool(List<DeviceCommandArgument> arguments, string name, bool fallback)
+    => arguments.FirstOrDefault(a => a.ArgName == name)?.ArgValue.HasBoolValue == true
+      ? arguments.First(a => a.ArgName == name).ArgValue.BoolValue : fallback;
+
   private double? ProcessAutoTuneSample(double measurement, double deltaSeconds, double setpoint)
   {
+    var request = _autoTuneRequest ?? AutoTuneRequest.Default;
     if(!_stepResponseAutoTuner.IsActive)
     {
       if(!_stepResponseAutoTuner.CanStart)
         return null;
 
       var startResult = _stepResponseAutoTuner.Start(
-        Quantize(_autoTuneBaselineOutput, _outputResolution),
-        Quantize(_autoTuneOutputStep, _outputResolution),
+        Quantize(request.BaselineOutput, _outputResolution),
+        Quantize(request.OutputStep, _outputResolution),
         MinOutput,
         MaxOutput);
       _autoTuneStatus = startResult?.Status ?? "EstablishingBaseline";
@@ -820,17 +773,18 @@ public sealed class PIDController : AresDevice, IPIDController
     }
 
     var options = new StepResponseAutoTuneOptions(
-      _autoTuneMaximumDurationSeconds,
-      _autoTuneMinimumResponseDurationSeconds,
-      Math.Max(_autoTuneSettledSlopeTolerance, _inputResolution / Math.Max(deltaSeconds, 1e-9)),
-      _autoTuneRequiredSettledSamples);
-    var heldOutput = _stepResponseAutoTuner.ForcedOutput ?? _autoTuneBaselineOutput;
-    var result = _stepResponseAutoTuner.Observe(measurement, deltaSeconds, options, _autoTuneLambdaSeconds, _autoTuneMethod);
+      request.MaximumDurationSeconds,
+      request.MinimumResponseDurationSeconds,
+      Math.Max(request.SettledSlopeTolerance, _inputResolution / Math.Max(deltaSeconds, 1e-9)),
+      request.RequiredSettledSamples);
+    var heldOutput = _stepResponseAutoTuner.ForcedOutput ?? request.BaselineOutput;
+    var result = _stepResponseAutoTuner.Observe(measurement, deltaSeconds, options, request.LambdaSeconds, request.Method);
     _autoTuneStatus = _stepResponseAutoTuner.IsActive ? _stepResponseAutoTuner.Phase : result?.Status ?? _autoTuneStatus;
     if(result is null)
       return _stepResponseAutoTuner.ForcedOutput;
 
-    if(result.IsValid && _autoTuneApplyGains)
+    _autoTuneStartRequested = false;
+    if(result.IsValid && request.ApplyGains)
     {
       (Kp, Ki, Kd) = (result.RecommendedKp, result.RecommendedKi, result.RecommendedKd);
       InitializeBumplessTransfer(setpoint, measurement, heldOutput);
@@ -838,7 +792,7 @@ public sealed class PIDController : AresDevice, IPIDController
     }
 
     ClearControllerState();
-    return Quantize(_autoTuneBaselineOutput, _outputResolution);
+    return Quantize(request.BaselineOutput, _outputResolution);
   }
 
   private void InitializeBumplessTransfer(double setpoint, double measurement, double heldOutput)
