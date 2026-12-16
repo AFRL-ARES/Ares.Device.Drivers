@@ -125,7 +125,7 @@ public sealed class PIDControllerTests
   {
     using var controller = CreateController(kp: 2, ki: 0.5, kd: 0.1, minOutput: -100, maxOutput: 100);
 
-    controller.EnableAutoTuning();
+    controller.StartAutoTuning(new AutoTuneRequest(0, 10, 3, 900, 60, 0.02, 5, false));
     var gains = controller.ExecuteCommand("GetGains", new(), CancellationToken.None).GetAwaiter().GetResult();
     var state = gains.Result!.StructValue;
 
@@ -139,7 +139,7 @@ public sealed class PIDControllerTests
   {
     using var controller = CreateController(kp: 2, ki: 0.5, kd: 0.1, minOutput: -100, maxOutput: 100);
 
-    controller.EnableAutoTuning();
+    controller.StartAutoTuning(new AutoTuneRequest(0, 10, 3, 900, 60, 0.02, 5, false));
     controller.Calculate(1, 0, Seconds(1));
     controller.DisableAutoTuning();
 
@@ -153,7 +153,7 @@ public sealed class PIDControllerTests
   {
     using var controller = CreateController(kp: 2, ki: 0.5, kd: 0.1, minOutput: -100, maxOutput: 100);
 
-    controller.EnableAutoTuning();
+    controller.StartAutoTuning(new AutoTuneRequest(0, 10, 3, 900, 60, 0.02, 5, false));
     controller.ResetAutoTunedGains();
     var gains = controller.ExecuteCommand("GetGains", new(), CancellationToken.None).GetAwaiter().GetResult().Result!.StructValue;
 
@@ -167,9 +167,8 @@ public sealed class PIDControllerTests
   public void AutoTuningUpdatesActiveGainsAfterAStableOutputResponse()
   {
     using var controller = CreateController(kp: 1, ki: 0.1, kd: 0, minOutput: 0, maxOutput: 100, lambda: 1);
-    controller.EnableAutoTuning();
-    controller.StartAutoTuning(new AutoTuneRequest(
-      StepResponseTuningMethod.IMC, 0, 10, 1, 300, 60, 0.02, 5, true));
+    controller.StartAutoTuning(new AutoTuneRequest(0, 10, 3, 900, 60, 0.02, 5, false));
+    controller.StartAutoTuning(new AutoTuneRequest(0, 10, 1, 300, 60, 0.02, 5, true));
 
     for(var i = 0; i < 65; i++)
       controller.Calculate(0, 0, Seconds(1));

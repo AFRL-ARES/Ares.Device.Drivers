@@ -3,7 +3,6 @@ using GenericPIDController.AutoTuning;
 namespace GenericPIDController;
 
 public sealed record AutoTuneRequest(
-  StepResponseTuningMethod Method,
   double BaselineOutput,
   double OutputStep,
   double LambdaSeconds,
@@ -13,6 +12,21 @@ public sealed record AutoTuneRequest(
   int RequiredSettledSamples,
   bool ApplyGains)
 {
-  public static AutoTuneRequest Default { get; } = new(
-    StepResponseTuningMethod.IMC, 0, 10, 3, 900, 60, 0.02, 5, false);
+  public AutoTuneRequest(
+    StepResponseTuningMethod method,
+    double baselineOutput,
+    double outputStep,
+    double lambdaSeconds,
+    double maximumDurationSeconds,
+    double minimumResponseDurationSeconds,
+    double settledSlopeTolerance,
+    int requiredSettledSamples,
+    bool applyGains)
+    : this(baselineOutput, outputStep, lambdaSeconds, maximumDurationSeconds,
+      minimumResponseDurationSeconds, settledSlopeTolerance, requiredSettledSamples, applyGains)
+  {
+  }
+
+  public static AutoTuneRequest Default { get; } =
+    new(0, 10, 3, 900, 60, 0.02, 5, false);
 }

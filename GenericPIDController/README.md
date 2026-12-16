@@ -9,6 +9,7 @@ The device manifest contains persistent controller configuration only:
 - `Kp`, `Ki`, `Kd`
 - `MinOutput`, `MaxOutput`
 - `DerivativeFilterCoefficient`
+- `AutoTuneMethod` — dropdown containing `IMC`, `Lambda`, and `CohenCoon`
 - `InputResolution`, `OutputResolution`
 
 Auto-tuning experiment parameters are supplied at runtime to `StartAutoTuning`; they are not persistent device settings.
@@ -37,12 +38,12 @@ The command maps these to the controller's setpoint, measurement, and elapsed du
 Auto-tuning has two separate concepts:
 
 - `AutoTuningEnabled` is the user permission/arming setting. Enabling it does not start an experiment.
+- `AutoTuneMethod` is selected persistently from the device settings dropdown; it is not repeated in the runtime command.
 - `AutoTunePhase` and `AutoTuneStatus` describe the current experiment.
 
 Use this sequence:
 
-1. Call `EnableAutoTuning`.
-2. Call `StartAutoTuning` with a runtime request.
+1. Call `StartAutoTuning` with a runtime request.
 3. Continue calling `Calculate`; the tuner holds its baseline and excitation outputs.
 4. On completion, timeout, or rejection, normal PID control resumes.
 5. If `ApplyGains` is true, valid tuned gains become active; otherwise the result is reported without changing active gains.
@@ -53,7 +54,6 @@ A completed or rejected experiment does not silently restart. A new experiment r
 
 | Parameter | Description |
 | --- | --- |
-| `Method` | `IMC`, `Lambda`, or `CohenCoon`. |
 | `BaselineOutput` | Output held while establishing a stable baseline. |
 | `OutputStep` | Signed output step applied after baseline stabilization. |
 | `LambdaSeconds` | Conservative closed-loop time constant for IMC/Lambda. |
@@ -66,9 +66,7 @@ A completed or rejected experiment does not silently restart. A new experiment r
 Example request for the virtual thermal plant:
 
 ```text
-EnableAutoTuning
 StartAutoTuning:
-  Method = IMC
   BaselineOutput = 0
   OutputStep = 10
   LambdaSeconds = 120
@@ -103,7 +101,6 @@ Ziegler–Nichols ultimate-cycle and Tyreus–Luyben are not implemented in the 
 
 ## Commands
 
-- `EnableAutoTuning`: allow auto-tuning commands.
 - `StartAutoTuning`: start one active experiment using runtime parameters.
 - `DisableAutoTuning`: disable auto-tuning and cancel a running experiment.
 - `ResetAutoTunedGains`: restore active gains to configured gains.
