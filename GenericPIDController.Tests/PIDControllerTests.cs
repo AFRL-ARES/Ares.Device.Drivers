@@ -54,6 +54,20 @@ public sealed class PIDControllerTests
   }
 
   [TestMethod]
+  public void OutputQuantizationDoesNotExceedConfiguredLimits()
+  {
+    using var controller = CreateController(
+      kp: 1,
+      ki: 0,
+      kd: 0,
+      minOutput: 0,
+      maxOutput: 1,
+      outputResolution: 0.6);
+
+    Assert.AreEqual(1, controller.Calculate(1, 0, Seconds(1)), 1e-12);
+  }
+
+  [TestMethod]
   public void IntegralDoesNotWindUpAgainstOutputLimit()
   {
     using var controller = CreateController(kp: 0, ki: 1, kd: 0, minOutput: 0, maxOutput: 10);
@@ -210,7 +224,8 @@ public sealed class PIDControllerTests
     double minOutput,
     double maxOutput,
     double derivativeFilterCoefficient = 1,
-    double lambda = 3)
+    double lambda = 3,
+    double outputResolution = 0)
   {
     var settings = AresStructHelper.CreateNumberStruct(PIDController._kpSettingKey, kp)
       .AddNumber(PIDController._kiSettingKey, ki)
@@ -218,7 +233,8 @@ public sealed class PIDControllerTests
       .AddNumber(PIDController._minOutputSettingKey, minOutput)
       .AddNumber(PIDController._maxOutputSettingKey, maxOutput)
       .AddNumber(PIDController._derivativeFilterCoefficientSettingKey, derivativeFilterCoefficient)
-      .AddNumber(PIDController._autoTuneLambdaSecondsSettingKey, lambda);
+      .AddNumber(PIDController._autoTuneLambdaSecondsSettingKey, lambda)
+      .AddNumber(PIDController.OutputResolutionSettingKey, outputResolution);
 
     var connectionInfo = new DeviceConnectionInfo
     {

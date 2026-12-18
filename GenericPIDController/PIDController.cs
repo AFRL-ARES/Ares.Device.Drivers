@@ -256,7 +256,7 @@ public sealed class PIDController : AresDevice, IPIDController
         var autoTuneOutput = ProcessAutoTuneSample(measurement, deltaSeconds, setpoint);
         if(autoTuneOutput.HasValue)
         {
-          output = Quantize(autoTuneOutput.Value, _outputResolution);
+          output = Clamp(Quantize(autoTuneOutput.Value, _outputResolution), MinOutput, MaxOutput);
           _previousCalculatedValue = _latestCalculatedValue;
           _latestCalculatedValue = output;
           _latestSetpoint = setpoint;
@@ -326,7 +326,7 @@ public sealed class PIDController : AresDevice, IPIDController
           output = autoTuneOutput.Value;
       }
 
-      output = Quantize(Clamp(output, MinOutput, MaxOutput), _outputResolution);
+      output = Clamp(Quantize(Clamp(output, MinOutput, MaxOutput), _outputResolution), MinOutput, MaxOutput);
       _previousCalculatedValue = _latestCalculatedValue;
       _latestCalculatedValue = output;
       _latestSetpoint = setpoint;
