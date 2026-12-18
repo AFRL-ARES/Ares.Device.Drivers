@@ -111,6 +111,7 @@ public sealed class PIDController : AresDevice, IPIDController
       .AddEntry("ActiveKi", AresDataType.Number, false)
       .AddEntry("ActiveKd", AresDataType.Number, false)
       .AddEntry("AutoTuningEnabled", AresDataType.Boolean, false)
+      .AddEntry(AutoTuneMethodSettingKey, AresDataType.String, false)
       .AddEntry("AutoTuneStatus", AresDataType.String, false)
       .AddEntry("AutoTunePhase", AresDataType.String, false)
       .AddEntry("AutoTuneExcitationOutput", AresDataType.Number, false)
