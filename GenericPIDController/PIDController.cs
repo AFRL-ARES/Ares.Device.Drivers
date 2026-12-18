@@ -438,14 +438,14 @@ public sealed class PIDController : AresDevice, IPIDController
   protected override Task<List<DeviceCommandDescriptor>> BuildCommandDescriptorsAsync()
   {
     var gainsSchema = AresSchemaBuilder.Empty()
-      .AddEntry("ConfiguredKp", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("ConfiguredKi", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("ConfiguredKd", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("ActiveKp", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("ActiveKi", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("ActiveKd", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("AutoTuningEnabled", AresSchemaBuilder.Entry(AresDataType.Boolean).Build())
-      .AddEntry("AutoTuneMethod", AresSchemaBuilder.Entry(AresDataType.String).Build())
+      .AddEntry("ConfiguredKp", AresSchemaBuilder.NumberEntry().WithDescription("User-configured proportional gain.").Build())
+      .AddEntry("ConfiguredKi", AresSchemaBuilder.NumberEntry().WithDescription("User-configured integral gain.").Build())
+      .AddEntry("ConfiguredKd", AresSchemaBuilder.NumberEntry().WithDescription("User-configured derivative gain.").Build())
+      .AddEntry("ActiveKp", AresSchemaBuilder.NumberEntry().WithDescription("Currently active proportional gain.").Build())
+      .AddEntry("ActiveKi", AresSchemaBuilder.NumberEntry().WithDescription("Currently active integral gain.").Build())
+      .AddEntry("ActiveKd", AresSchemaBuilder.NumberEntry().WithDescription("Currently active derivative gain.").Build())
+      .AddEntry("AutoTuningEnabled", AresSchemaBuilder.Entry(AresDataType.Boolean).WithDescription("Whether automatic tuning is enabled.").Build())
+      .AddEntry("AutoTuneMethod", AresSchemaBuilder.Entry(AresDataType.String).WithDescription("Method used for automatic tuning.").Build())
       .Build();
 
     return Task.FromResult(new List<DeviceCommandDescriptor>
@@ -484,17 +484,17 @@ public sealed class PIDController : AresDevice, IPIDController
       {
         Name = "GetGains",
         Description = "Returns configured and currently active PID gains.",
-        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithStructSchema(gainsSchema).Build()
+        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithDescription("Configured and active PID gains.").WithStructSchema(gainsSchema).Build()
       },
       new()
       {
         Name = "Calculate",
         Description = "Performs a PID calculation and returns the active controller output.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry(PIDControllerCommandParameter.Measurement.ToString(), AresSchemaBuilder.FloatEntry().Build())
-          .AddEntry(PIDControllerCommandParameter.Setpoint.ToString(), AresSchemaBuilder.FloatEntry().Build())
-          .AddEntry(PIDControllerCommandParameter.StartTime.ToString(), AresSchemaBuilder.TimestampEntry().Build())
-          .AddEntry(PIDControllerCommandParameter.EndTime.ToString(), AresSchemaBuilder.TimestampEntry().Build())
+          .AddEntry(PIDControllerCommandParameter.Measurement.ToString(), AresSchemaBuilder.FloatEntry().WithDescription("Current process measurement.").Build())
+          .AddEntry(PIDControllerCommandParameter.Setpoint.ToString(), AresSchemaBuilder.FloatEntry().WithDescription("Desired process setpoint.").Build())
+          .AddEntry(PIDControllerCommandParameter.StartTime.ToString(), AresSchemaBuilder.TimestampEntry().WithDescription("Start time of the calculation interval.").Build())
+          .AddEntry(PIDControllerCommandParameter.EndTime.ToString(), AresSchemaBuilder.TimestampEntry().WithDescription("End time of the calculation interval.").Build())
           .Build(),
         OutputSchema = AresSchemaBuilder.FloatEntry().WithDescription("The calculated controller output.").Build()
       }

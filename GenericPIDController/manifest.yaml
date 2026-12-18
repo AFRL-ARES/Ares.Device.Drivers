@@ -35,17 +35,6 @@ settings:
     type: "number"
     description: "Weight of the newest derivative sample, from 0 (fully filtered) to 1 (unfiltered)."
 
-
-  - key: "AutoTuneMethod"
-    display_name: "Auto-Tune Method"
-    type: "string"
-    description: "Default step-response tuning method used by runtime auto-tune commands."
-    constraints:
-      options:
-      - "IMC"
-      - "Lambda"
-      - "CohenCoon"
-
   - key: "AutoTuneMethod"
     display_name: "Auto-Tune Method"
     type: "string"
@@ -65,4 +54,3 @@ settings:
     display_name: "Output Resolution"
     type: "number"
     description: "Actuator command increment. Use zero to keep full numeric precision."
-
