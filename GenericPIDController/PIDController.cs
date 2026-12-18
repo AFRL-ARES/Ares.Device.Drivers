@@ -613,6 +613,16 @@ public sealed class PIDController : AresDevice, IPIDController
       return false;
     }
 
+    var autoTuneMethod = _autoTuneMethod;
+    if(settings.Fields.TryGetValue(AutoTuneMethodSettingKey, out var methodValue)
+      && (!methodValue.HasStringValue
+        || !System.Enum.TryParse(methodValue.StringValue, true, out autoTuneMethod)
+        || !System.Enum.IsDefined(autoTuneMethod)))
+    {
+      error = "AutoTuneMethod must be IMC, Lambda, or CohenCoon.";
+      return false;
+    }
+
     _configuredKp = kp;
     _configuredKi = ki;
     _configuredKd = kd;
@@ -625,15 +635,8 @@ public sealed class PIDController : AresDevice, IPIDController
     DerivativeFilterCoefficient = derivativeFilter;
     _inputResolution = inputResolution;
     _outputResolution = outputResolution;
+    _autoTuneMethod = autoTuneMethod;
 
-    if(settings.Fields.TryGetValue(AutoTuneMethodSettingKey, out var methodValue)
-      && (!methodValue.HasStringValue
-        || !System.Enum.TryParse(methodValue.StringValue, true, out _autoTuneMethod)
-        || !System.Enum.IsDefined(_autoTuneMethod)))
-    {
-      error = "AutoTuneMethod must be IMC, Lambda, or CohenCoon.";
-      return false;
-    }
     error = string.Empty;
     return true;
   }

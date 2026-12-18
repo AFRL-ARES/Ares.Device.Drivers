@@ -135,6 +135,23 @@ public sealed class PIDControllerTests
   }
 
   [TestMethod]
+  public async Task InvalidAutoTuneMethodLeavesSettingsAndControllerHistoryUnchanged()
+  {
+    using var controller = CreateController(kp: 1, ki: 1, kd: 0, minOutput: 0, maxOutput: 100);
+    var originalSettings = await controller.GetSettings();
+    var update = originalSettings.Clone();
+    update.Fields[PIDController.KpSettingKey] = AresValueHelper.CreateNumber(2);
+    update.Fields[PIDController.MaxOutputSettingKey] = AresValueHelper.CreateNumber(2);
+    update.Fields[PIDController.AutoTuneMethodSettingKey] = AresValueHelper.CreateString("999");
+
+    Assert.AreEqual(2, controller.Calculate(1, 0, Seconds(1)), 1e-12);
+    await Assert.ThrowsExceptionAsync<ArgumentException>(() => controller.UpdateSettings(update));
+
+    Assert.AreEqual(originalSettings, await controller.GetSettings());
+    Assert.AreEqual(3, controller.Calculate(1, 0, Seconds(1)), 1e-12);
+  }
+
+  [TestMethod]
   public void EnableAutoTuningPreservesConfiguredGains()
   {
     using var controller = CreateController(kp: 2, ki: 0.5, kd: 0.1, minOutput: -100, maxOutput: 100);
