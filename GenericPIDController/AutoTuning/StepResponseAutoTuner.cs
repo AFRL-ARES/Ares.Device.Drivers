@@ -34,9 +34,8 @@ internal sealed class StepResponseAutoTuner
     LastResult = StepResponseTuningResult.Empty;
   }
 
-  public StepResponseTuningResult? Start(double baselineOutput, double outputStep, double minOutput, double maxOutput)
+  public StepResponseTuningResult? Start(double baselineOutput, double excitationOutput)
   {
-    var excitationOutput = Clamp(baselineOutput + outputStep, minOutput, maxOutput);
     if(Math.Abs(excitationOutput - baselineOutput) <= 1e-9)
       return Complete(StepResponseTuningResult.Rejected("OutputStepClamped", StepResponseModel.Empty, 0));
 
@@ -145,9 +144,6 @@ internal sealed class StepResponseAutoTuner
   private static double GainLimit(double configuredGain) 
     => Math.Max(1, Math.Abs(configuredGain) * MaximumGainScale);
   
-  private static double Clamp(double value, double minimum, double maximum) 
-    => Math.Min(Math.Max(value, minimum), maximum);
-
   private sealed class Experiment(double baselineOutput, double excitationOutput)
   {
     public ExperimentPhase Phase { get; set; } = ExperimentPhase.Baseline;

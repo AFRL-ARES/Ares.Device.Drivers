@@ -239,6 +239,40 @@ public sealed class PIDControllerTests
   }
 
   [TestMethod]
+  public async Task AutoTuningEstimatesGainFromActualOutputStep()
+  {
+    using var controller = CreateController(kp: 1, ki: 0.1, kd: 0, minOutput: 0, maxOutput: 1, outputResolution: 0.6);
+    controller.StartAutoTuning(new AutoTuneRequest(1, -0.6, 1, 30, 6, 0.02, 3, true));
+
+    for(var i = 0; i < 6; i++)
+      Assert.AreEqual(1, controller.Calculate(10, 10, Seconds(1)), 1e-12);
+    Assert.AreEqual(0.6, controller.Calculate(10, 10, Seconds(1)), 1e-12);
+
+    controller.Calculate(8, 9, Seconds(1));
+    controller.Calculate(8, 8.5, Seconds(1));
+    for(var i = 0; i < 4; i++)
+      Assert.AreEqual(0.6, controller.Calculate(8, 8, Seconds(1)), 1e-12);
+
+    var state = await controller.GetState();
+    Assert.AreEqual("Tuned", state.Fields["AutoTuneStatus"].StringValue);
+    Assert.AreEqual(5, state.Fields["AutoTuneEstimatedGain"].NumberValue, 1e-12);
+    Assert.AreEqual(0.6, controller.Calculate(8, 8, Seconds(1)), 1e-12);
+  }
+
+  [TestMethod]
+  public async Task AutoTuningRejectsTargetsThatResolveToTheSameOutput()
+  {
+    using var controller = CreateController(kp: 1, ki: 0, kd: 0, minOutput: 0.2, maxOutput: 0.4, outputResolution: 0.5);
+    controller.StartAutoTuning(new AutoTuneRequest(0.2, -0.5, 1, 30, 6, 0.02, 3, false));
+
+    controller.Calculate(0, 0, Seconds(1));
+
+    var state = await controller.GetState();
+    Assert.AreEqual("OutputStepClamped", state.Fields["AutoTuneStatus"].StringValue);
+    Assert.AreEqual("Idle", state.Fields["AutoTunePhase"].StringValue);
+  }
+
+  [TestMethod]
   public void CalculateCommandUsesTimestampInterval()
   {
     using var controller = CreateController(kp: 2, ki: 0, kd: 0, minOutput: -100, maxOutput: 100);

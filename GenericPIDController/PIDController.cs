@@ -257,7 +257,7 @@ public sealed class PIDController : AresDevice, IPIDController
         var autoTuneOutput = ProcessAutoTuneSample(measurement, deltaSeconds, setpoint);
         if(autoTuneOutput.HasValue)
         {
-          output = Clamp(Quantize(autoTuneOutput.Value, _outputResolution), MinOutput, MaxOutput);
+          output = autoTuneOutput.Value;
           _previousCalculatedValue = _latestCalculatedValue;
           _latestCalculatedValue = output;
           _latestSetpoint = setpoint;
@@ -320,14 +320,10 @@ public sealed class PIDController : AresDevice, IPIDController
       if(!double.IsFinite(output))
         throw new ArithmeticException("The PID output exceeded the finite numeric range.");
 
-      if(_autoTuningEnabled && _autoTuneStartRequested)
-      {
-        var autoTuneOutput = ProcessAutoTuneSample(measurement, deltaSeconds, setpoint);
-        if(autoTuneOutput.HasValue)
-          output = autoTuneOutput.Value;
-      }
-
-      output = Clamp(Quantize(Clamp(output, MinOutput, MaxOutput), _outputResolution), MinOutput, MaxOutput);
+      var startedAutoTuneOutput = _autoTuningEnabled && _autoTuneStartRequested
+        ? ProcessAutoTuneSample(measurement, deltaSeconds, setpoint)
+        : null;
+      output = startedAutoTuneOutput ?? ClampAndQuantizeOutput(output);
       _previousCalculatedValue = _latestCalculatedValue;
       _latestCalculatedValue = output;
       _latestSetpoint = setpoint;
@@ -754,10 +750,8 @@ public sealed class PIDController : AresDevice, IPIDController
         return null;
 
       var startResult = _stepResponseAutoTuner.Start(
-        Quantize(request.BaselineOutput, _outputResolution),
-        Quantize(request.OutputStep, _outputResolution),
-        MinOutput,
-        MaxOutput);
+        ClampAndQuantizeOutput(request.BaselineOutput),
+        ClampAndQuantizeOutput(request.BaselineOutput + request.OutputStep));
       _autoTuneStatus = startResult?.Status ?? "EstablishingBaseline";
       return _stepResponseAutoTuner.ForcedOutput;
     }
@@ -767,7 +761,7 @@ public sealed class PIDController : AresDevice, IPIDController
       request.MinimumResponseDurationSeconds,
       Math.Max(request.SettledSlopeTolerance, _inputResolution / Math.Max(deltaSeconds, 1e-9)),
       request.RequiredSettledSamples);
-    var heldOutput = _stepResponseAutoTuner.ForcedOutput ?? request.BaselineOutput;
+    var heldOutput = _stepResponseAutoTuner.ForcedOutput ?? ClampAndQuantizeOutput(request.BaselineOutput);
     var result = _stepResponseAutoTuner.Observe(measurement, deltaSeconds, options, request.LambdaSeconds, _autoTuneMethod);
     _autoTuneStatus = _stepResponseAutoTuner.IsActive ? _stepResponseAutoTuner.Phase : result?.Status ?? _autoTuneStatus;
     if(result is null)
@@ -778,11 +772,11 @@ public sealed class PIDController : AresDevice, IPIDController
     {
       (Kp, Ki, Kd) = (result.RecommendedKp, result.RecommendedKi, result.RecommendedKd);
       InitializeBumplessTransfer(setpoint, measurement, heldOutput);
-      return Quantize(heldOutput, _outputResolution);
+      return heldOutput;
     }
 
     ClearControllerState();
-    return Quantize(request.BaselineOutput, _outputResolution);
+    return ClampAndQuantizeOutput(request.BaselineOutput);
   }
 
   private void InitializeBumplessTransfer(double setpoint, double measurement, double heldOutput)
@@ -824,6 +818,9 @@ public sealed class PIDController : AresDevice, IPIDController
 
   private static double Clamp(double value, double minimum, double maximum)
     => Math.Min(Math.Max(value, minimum), maximum);
+
+  private double ClampAndQuantizeOutput(double value)
+    => Clamp(Quantize(Clamp(value, MinOutput, MaxOutput), _outputResolution), MinOutput, MaxOutput);
 
   private static double Quantize(double value, double resolution)
     => resolution <= 0 ? value : Math.Round(value / resolution, MidpointRounding.AwayFromZero) * resolution;
