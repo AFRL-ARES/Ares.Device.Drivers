@@ -214,6 +214,30 @@ public sealed class PIDControllerTests
     Assert.AreEqual(1, gains.Fields["ConfiguredKp"].NumberValue, 1e-12);
   }
 
+  [DataTestMethod]
+  [DataRow(10, -1)]
+  [DataRow(-10, 1)]
+  public async Task AutoTuningAppliesNegativeGainsForReverseActingProcess(int outputStep, int responseDirection)
+  {
+    using var controller = CreateController(kp: 1, ki: 0.1, kd: 0, minOutput: 0, maxOutput: 100);
+    controller.StartAutoTuning(new AutoTuneRequest(50, outputStep, 1, 30, 6, 0.02, 3, true));
+
+    for(var i = 0; i < 6; i++)
+      controller.Calculate(20, 20, Seconds(1));
+    Assert.AreEqual(50 + outputStep, controller.Calculate(20, 20, Seconds(1)), 1e-12);
+
+    controller.Calculate(20, 20 + 2 * responseDirection, Seconds(1));
+    controller.Calculate(20, 20 + 4 * responseDirection, Seconds(1));
+    for(var i = 0; i < 4; i++)
+      controller.Calculate(20, 20 + 5 * responseDirection, Seconds(1));
+
+    var state = await controller.GetState();
+    Assert.AreEqual("Tuned", state.Fields["AutoTuneStatus"].StringValue);
+    Assert.AreEqual(-0.5, state.Fields["AutoTuneEstimatedGain"].NumberValue, 1e-12);
+    Assert.IsTrue(state.Fields["ActiveKp"].NumberValue < 0);
+    Assert.IsTrue(state.Fields["ActiveKi"].NumberValue < 0);
+  }
+
   [TestMethod]
   public void CalculateCommandUsesTimestampInterval()
   {

@@ -90,14 +90,14 @@ internal sealed class StepResponseAutoTuner
     var samples = experiment.ResponseSamples;
     var finalResponse = samples[^1].Measurement - experiment.BaselineMeasurement;
     var outputStep = experiment.ExcitationOutput - experiment.BaselineOutput;
-    if(Math.Abs(finalResponse) <= 1e-9 || Math.Sign(finalResponse) != Math.Sign(outputStep))
+    if(Math.Abs(finalResponse) <= 1e-9)
       return null;
 
     var processGain = finalResponse / outputStep;
     var threshold = Math.Abs(finalResponse) * 0.05;
     var theta = samples.FirstOrDefault(s => Math.Abs(s.Measurement - experiment.BaselineMeasurement) >= threshold)?.AgeSeconds ?? 0;
     var target63 = experiment.BaselineMeasurement + finalResponse * 0.632;
-    var crossing = samples.FirstOrDefault(s => outputStep > 0 ? s.Measurement >= target63 : s.Measurement <= target63);
+    var crossing = samples.FirstOrDefault(s => finalResponse > 0 ? s.Measurement >= target63 : s.Measurement <= target63);
     if(crossing is null || Math.Abs(processGain) <= 1e-12 || !double.IsFinite(processGain))
       return null;
 
