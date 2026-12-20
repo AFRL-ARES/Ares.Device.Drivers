@@ -1069,7 +1069,7 @@ public class MassFlowController : AresDevice, IMassFlowController
             Description = "Sets a new target mass flow",
             InputSchema = AresSchemaBuilder.Empty()
                 .AddEntry(MassFlowControllerCommandParameter.Setpoint.ToString(),
-                          AresSchemaBuilder.NumberEntry().Build())
+                          AresSchemaBuilder.NumberEntry().WithDescription("Target mass-flow setpoint.").Build())
                 .Build()
         },
         new()
@@ -1078,7 +1078,7 @@ public class MassFlowController : AresDevice, IMassFlowController
             Description = "Assigns the device a new letter ID",
             InputSchema = AresSchemaBuilder.Empty()
                 .AddEntry(MassFlowControllerCommandParameter.DeviceId.ToString(),
-                          AresSchemaBuilder.StringEntry().AsOptional().Build())
+                          AresSchemaBuilder.StringEntry().AsOptional().WithDescription("New single-character device identifier.").Build())
                 .Build()
         },
         new()
@@ -1097,7 +1097,7 @@ public class MassFlowController : AresDevice, IMassFlowController
             Description = "Changes the currently managed gas",
             InputSchema = AresSchemaBuilder.Empty()
                 .AddEntry(MassFlowControllerCommandParameter.GasNumber.ToString(),
-                          AresSchemaBuilder.StringEntry().AsOptional().Build())
+                          AresSchemaBuilder.StringEntry().AsOptional().WithDescription("Number of the gas to manage.").Build())
                 .Build()
         },
         new()
@@ -1118,7 +1118,7 @@ public class MassFlowController : AresDevice, IMassFlowController
         Description = "Holds the device's valve(s) at the given position",
         InputSchema = AresSchemaBuilder.Empty()
               .AddEntry(MassFlowControllerCommandParameter.ValvePercent.ToString(),
-                        AresSchemaBuilder.NumberEntry().Build())
+                        AresSchemaBuilder.NumberEntry().WithDescription("Valve position as a percentage.").Build())
               .Build()
       });
     }
@@ -1163,7 +1163,7 @@ public class MassFlowController : AresDevice, IMassFlowController
             Description = "Deletes the indicated COMPOSER Mix number from the device's memory",
             InputSchema = AresSchemaBuilder.Empty()
                 .AddEntry(MassFlowControllerCommandParameter.MixNumber.ToString(),
-                          AresSchemaBuilder.StringEntry().AsOptional().Build())
+                          AresSchemaBuilder.StringEntry().AsOptional().WithDescription("Number of the COMPOSER mix to delete.").Build())
                 .Build()
         }
       ]);

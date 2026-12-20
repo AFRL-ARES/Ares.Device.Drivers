@@ -229,22 +229,22 @@ public sealed class DataloggerThermometer : AresDevice, IAsyncDisposable
   protected override Task<List<DeviceCommandDescriptor>> BuildCommandDescriptorsAsync()
   {
     var dataSchema = AresSchemaBuilder.Empty()
-      .AddEntry("BatteryLow", AresSchemaBuilder.Entry(AresDataType.Boolean).Build())
-      .AddEntry("Hold", AresSchemaBuilder.Entry(AresDataType.Boolean).Build())
-      .AddEntry("Celsius", AresSchemaBuilder.Entry(AresDataType.Boolean).Build())
-      .AddEntry("Mode", AresSchemaBuilder.StringEntry().Build())
-      .AddEntry("T1T2", AresSchemaBuilder.Entry(AresDataType.Boolean).Build())
-      .AddEntry("T1Probe", AresSchemaBuilder.NumberEntry().AsOptional().Build())
-      .AddEntry("T2Probe", AresSchemaBuilder.NumberEntry().AsOptional().Build())
-      .AddEntry("T3Probe", AresSchemaBuilder.NumberEntry().AsOptional().Build())
-      .AddEntry("T4Probe", AresSchemaBuilder.NumberEntry().AsOptional().Build())
+      .AddEntry("BatteryLow", AresSchemaBuilder.Entry(AresDataType.Boolean).WithDescription("Whether the battery is low.").Build())
+      .AddEntry("Hold", AresSchemaBuilder.Entry(AresDataType.Boolean).WithDescription("Whether the displayed reading is held.").Build())
+      .AddEntry("Celsius", AresSchemaBuilder.Entry(AresDataType.Boolean).WithDescription("Whether temperatures are reported in Celsius.").Build())
+      .AddEntry("Mode", AresSchemaBuilder.StringEntry().WithDescription("Current thermometer display mode.").Build())
+      .AddEntry("T1T2", AresSchemaBuilder.Entry(AresDataType.Boolean).WithDescription("Whether the display shows the T1-T2 difference.").Build())
+      .AddEntry("T1Probe", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Temperature measured by probe T1.").Build())
+      .AddEntry("T2Probe", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Temperature measured by probe T2.").Build())
+      .AddEntry("T3Probe", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Temperature measured by probe T3.").Build())
+      .AddEntry("T4Probe", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Temperature measured by probe T4.").Build())
       .Build();
 
     var tempSchema = AresSchemaBuilder.Empty()
-      .AddEntry("T1Probe", AresSchemaBuilder.NumberEntry().AsOptional().Build())
-      .AddEntry("T2Probe", AresSchemaBuilder.NumberEntry().AsOptional().Build())
-      .AddEntry("T3Probe", AresSchemaBuilder.NumberEntry().AsOptional().Build())
-      .AddEntry("T4Probe", AresSchemaBuilder.NumberEntry().AsOptional().Build())
+      .AddEntry("T1Probe", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Temperature measured by probe T1.").Build())
+      .AddEntry("T2Probe", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Temperature measured by probe T2.").Build())
+      .AddEntry("T3Probe", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Temperature measured by probe T3.").Build())
+      .AddEntry("T4Probe", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Temperature measured by probe T4.").Build())
       .Build();
 
     return Task.FromResult(new List<DeviceCommandDescriptor>
@@ -253,13 +253,13 @@ public sealed class DataloggerThermometer : AresDevice, IAsyncDisposable
       {
         Name = DataLoggerCommand.GetData.ToString(),
         Description = "Gets the most recent full data frame from the datalogger.",
-        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithStructSchema(dataSchema).Build()
+        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithDescription("Latest complete datalogger reading.").WithStructSchema(dataSchema).Build()
       },
       new()
       {
         Name = DataLoggerCommand.GetTemperatures.ToString(),
         Description = "Gets the most recent temperatures from the datalogger.",
-        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithStructSchema(tempSchema).Build()
+        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithDescription("Latest temperatures for all probes.").WithStructSchema(tempSchema).Build()
       },
       new()
       {

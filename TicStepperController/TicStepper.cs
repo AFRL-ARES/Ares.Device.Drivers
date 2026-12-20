@@ -287,12 +287,12 @@ public class TicStepper : AresDevice, ITicStepperController
       new() {
         Name = TicStepperCommand.SetTargetPosition.ToString(),
         Description = "Sets target position.",
-        InputSchema = AresSchemaBuilder.Empty().AddEntry("Position", AresSchemaBuilder.NumberEntry().Build()).Build()
+        InputSchema = AresSchemaBuilder.Empty().AddEntry("Position", AresSchemaBuilder.NumberEntry().WithDescription("Target motor position in steps.").Build()).Build()
       },
       new() {
         Name = TicStepperCommand.HaltAndSetPosition.ToString(),
         Description = "Halts and sets current position.",
-        InputSchema = AresSchemaBuilder.Empty().AddEntry("Position", AresSchemaBuilder.NumberEntry().Build()).Build()
+        InputSchema = AresSchemaBuilder.Empty().AddEntry("Position", AresSchemaBuilder.NumberEntry().WithDescription("New current motor position in steps.").Build()).Build()
       }
     });
   }

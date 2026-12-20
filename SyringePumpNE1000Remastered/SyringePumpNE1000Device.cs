@@ -425,22 +425,22 @@ public sealed class SyringePumpNE1000Device : AresDevice, IAsyncDisposable
   protected override Task<List<DeviceCommandDescriptor>> BuildCommandDescriptorsAsync()
   {
     var rateSchema = AresSchemaBuilder.Empty()
-      .AddEntry("Rate", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("RateUnit", AresSchemaBuilder.StringEntry().Build())
-      .AddEntry("Status", AresSchemaBuilder.StringEntry().Build())
+      .AddEntry("Rate", AresSchemaBuilder.NumberEntry().WithDescription("Programmed pumping rate.").Build())
+      .AddEntry("RateUnit", AresSchemaBuilder.StringEntry().WithDescription("Unit associated with the programmed rate.").Build())
+      .AddEntry("Status", AresSchemaBuilder.StringEntry().WithDescription("Pump status returned with the rate.").Build())
       .Build();
 
     var volumeSchema = AresSchemaBuilder.Empty()
-      .AddEntry("Volume", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("VolumeUnit", AresSchemaBuilder.StringEntry().Build())
-      .AddEntry("Status", AresSchemaBuilder.StringEntry().Build())
+      .AddEntry("Volume", AresSchemaBuilder.NumberEntry().WithDescription("Programmed dispense volume.").Build())
+      .AddEntry("VolumeUnit", AresSchemaBuilder.StringEntry().WithDescription("Unit associated with the programmed volume.").Build())
+      .AddEntry("Status", AresSchemaBuilder.StringEntry().WithDescription("Pump status returned with the volume.").Build())
       .Build();
 
     var dispensedSchema = AresSchemaBuilder.Empty()
-      .AddEntry("Infused", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("Withdrawn", AresSchemaBuilder.NumberEntry().Build())
-      .AddEntry("VolumeUnit", AresSchemaBuilder.StringEntry().Build())
-      .AddEntry("Status", AresSchemaBuilder.StringEntry().Build())
+      .AddEntry("Infused", AresSchemaBuilder.NumberEntry().WithDescription("Total volume infused.").Build())
+      .AddEntry("Withdrawn", AresSchemaBuilder.NumberEntry().WithDescription("Total volume withdrawn.").Build())
+      .AddEntry("VolumeUnit", AresSchemaBuilder.StringEntry().WithDescription("Unit associated with the dispensed volumes.").Build())
+      .AddEntry("Status", AresSchemaBuilder.StringEntry().WithDescription("Pump status returned with the volume totals.").Build())
       .Build();
 
     return Task.FromResult(new List<DeviceCommandDescriptor>
@@ -449,14 +449,14 @@ public sealed class SyringePumpNE1000Device : AresDevice, IAsyncDisposable
       {
         Name = SyringePumpNE1000Command.QueryPhaseFunction.ToString(),
         Description = "Queries the current program phase function.",
-        OutputSchema = AresSchemaBuilder.StringEntry().Build()
+        OutputSchema = AresSchemaBuilder.StringEntry().WithDescription("Current program phase function token.").Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.SetPhase.ToString(),
         Description = "Sets the active program phase number.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry(SyringePumpNE1000CommandParameter.Phase.ToString(), AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry(SyringePumpNE1000CommandParameter.Phase.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Program phase number to activate.").Build())
           .Build()
       },
       new()
@@ -464,70 +464,70 @@ public sealed class SyringePumpNE1000Device : AresDevice, IAsyncDisposable
         Name = SyringePumpNE1000Command.SetPhaseFunction.ToString(),
         Description = "Sets the current phase function using the legacy NE1000 function token.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry(SyringePumpNE1000CommandParameter.Function.ToString(), AresSchemaBuilder.StringEntry().Build())
+          .AddEntry(SyringePumpNE1000CommandParameter.Function.ToString(), AresSchemaBuilder.StringEntry().WithDescription("Legacy NE1000 function token for the phase.").Build())
           .Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.QueryPhase.ToString(),
         Description = "Queries the current program phase number.",
-        OutputSchema = AresSchemaBuilder.NumberEntry().Build()
+        OutputSchema = AresSchemaBuilder.NumberEntry().WithDescription("Current program phase number.").Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.SetDiameter.ToString(),
         Description = "Sets the configured syringe diameter in millimeters.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry(SyringePumpNE1000CommandParameter.DiameterMm.ToString(), AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry(SyringePumpNE1000CommandParameter.DiameterMm.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Syringe inner diameter in millimeters.").Build())
           .Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.GetDiameter.ToString(),
         Description = "Gets the configured syringe diameter in millimeters.",
-        OutputSchema = AresSchemaBuilder.NumberEntry().Build()
+        OutputSchema = AresSchemaBuilder.NumberEntry().WithDescription("Configured syringe diameter in millimeters.").Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.SetProgramFunctionRate.ToString(),
         Description = "Sets the current phase rate in the device's MM wire units.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry(SyringePumpNE1000CommandParameter.RateMlPerMin.ToString(), AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry(SyringePumpNE1000CommandParameter.RateMlPerMin.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Phase pumping rate in milliliters per minute.").Build())
           .Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.GetProgramFunctionRate.ToString(),
         Description = "Gets the current phase rate and units.",
-        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithStructSchema(rateSchema).Build()
+        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithDescription("Programmed phase rate and associated metadata.").WithStructSchema(rateSchema).Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.SetProgramFunctionVolumeToBeDispensed.ToString(),
         Description = "Sets the phase dispense volume in milliliters.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry(SyringePumpNE1000CommandParameter.VolumeMl.ToString(), AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry(SyringePumpNE1000CommandParameter.VolumeMl.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Phase dispense volume in milliliters.").Build())
           .Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.GetProgramFunctionVolumeToBeDispensed.ToString(),
         Description = "Gets the programmed dispense volume and unit.",
-        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithStructSchema(volumeSchema).Build()
+        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithDescription("Programmed dispense volume and associated metadata.").WithStructSchema(volumeSchema).Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.SetProgramFunctionPumpingDirection.ToString(),
         Description = "Sets the programmed pumping direction.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry(SyringePumpNE1000CommandParameter.Direction.ToString(), AresSchemaBuilder.StringEntry().Build())
+          .AddEntry(SyringePumpNE1000CommandParameter.Direction.ToString(), AresSchemaBuilder.StringEntry().WithDescription("Pumping direction token.").Build())
           .Build()
       },
       new()
       {
         Name = SyringePumpNE1000Command.GetProgramFunctionPumpingDirection.ToString(),
         Description = "Gets the programmed pumping direction.",
-        OutputSchema = AresSchemaBuilder.StringEntry().Build()
+        OutputSchema = AresSchemaBuilder.StringEntry().WithDescription("Programmed pumping direction token.").Build()
       },
       new()
       {
@@ -548,7 +548,7 @@ public sealed class SyringePumpNE1000Device : AresDevice, IAsyncDisposable
       {
         Name = SyringePumpNE1000Command.GetVolumeDispensed.ToString(),
         Description = "Gets infused and withdrawn dispensed volume totals.",
-        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithStructSchema(dispensedSchema).Build()
+        OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct).WithDescription("Infused and withdrawn volume totals with associated metadata.").WithStructSchema(dispensedSchema).Build()
       },
       new()
       {
