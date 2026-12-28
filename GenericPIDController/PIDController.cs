@@ -148,11 +148,20 @@ public sealed class PIDController : AresDevice, IPIDController
   public void StartAutoTuning(AutoTuneRequest request)
   {
     ArgumentNullException.ThrowIfNull(request);
+    if(!TryStartAutoTuning(request, out var error))
+      throw new ArgumentException(error, nameof(request));
+  }
+
+  private bool TryStartAutoTuning(AutoTuneRequest request, out string? error)
+  {
     AresStruct state;
     lock(_sync)
     {
       ObjectDisposedException.ThrowIf(_disposed, this);
-      ApplyAutoTuneRequest(request);
+      error = ValidateAutoTuneRequest(request);
+      if(error is not null)
+        return false;
+
       _autoTuningEnabled = true;
       ClearAutoTuneState();
       _autoTuneRequest = request;
@@ -162,6 +171,7 @@ public sealed class PIDController : AresDevice, IPIDController
     }
 
     PublishState(state);
+    return true;
   }
 
   public void DisableAutoTuning()
@@ -359,8 +369,7 @@ public sealed class PIDController : AresDevice, IPIDController
           Reset();
           return Task.FromResult(new CommandResult { Success = true });
         case "StartAutoTuning":
-          StartAutoTuning(ParseAutoTuneRequest(arguments));
-          return Task.FromResult(new CommandResult { Success = true });
+          return Task.FromResult(ExecuteStartAutoTuningCommand(arguments));
         case "DisableAutoTuning":
           DisableAutoTuning();
           return Task.FromResult(new CommandResult { Success = true });
@@ -445,6 +454,7 @@ public sealed class PIDController : AresDevice, IPIDController
       .AddEntry("AutoTuneMethod", AresSchemaBuilder.Entry(AresDataType.String).WithDescription("Method used for automatic tuning.").Build())
       .Build();
 
+    var defaults = AutoTuneRequest.Default;
     return Task.FromResult(new List<DeviceCommandDescriptor>
     {
       new()
@@ -455,17 +465,18 @@ public sealed class PIDController : AresDevice, IPIDController
       new()
       {
         Name = "StartAutoTuning",
-        Description = "Starts one active step-response auto-tuning experiment using runtime parameters.",
+        Description = "Starts one active step-response auto-tuning experiment. All inputs are optional; omitted inputs use the defaults listed below. A successful response reports any defaults used.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("BaselineOutput", AresSchemaBuilder.NumberEntry().WithDescription("Output held while the process establishes a stable baseline.").Build())
-          .AddEntry("OutputStep", AresSchemaBuilder.NumberEntry().WithDescription("Signed actuator-output change applied after baseline stabilization.").Build())
-          .AddEntry("LambdaSeconds", AresSchemaBuilder.NumberEntry().WithDescription("Desired conservative closed-loop time constant for IMC/Lambda tuning, in seconds.").Build())
-          .AddEntry("MaximumDurationSeconds", AresSchemaBuilder.NumberEntry().WithDescription("Maximum total experiment duration, including baseline and response collection, in seconds.").Build())
-          .AddEntry("MinimumResponseDurationSeconds", AresSchemaBuilder.NumberEntry().WithDescription("Minimum time the excitation must be held before the response may be accepted.").Build())
-          .AddEntry("SettledSlopeTolerance", AresSchemaBuilder.NumberEntry().WithDescription("Maximum absolute measurement change per second considered settled.").Build())
-          .AddEntry("RequiredSettledSamples", AresSchemaBuilder.NumberEntry().WithDescription("Number of consecutive settled samples required before completing the experiment.").Build())
-          .AddEntry("ApplyGains", AresSchemaBuilder.Entry(AresDataType.Boolean).WithDescription("Apply valid recommended gains to the active controller gains when tuning completes.").Build())
-          .Build()
+          .AddEntry("BaselineOutput", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription(FormattableString.Invariant($"Output held while the process establishes a stable baseline. Defaults to {defaults.BaselineOutput}.")).Build())
+          .AddEntry("OutputStep", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription(FormattableString.Invariant($"Signed actuator-output change applied after baseline stabilization. Defaults to {defaults.OutputStep}.")).Build())
+          .AddEntry("LambdaSeconds", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription(FormattableString.Invariant($"Desired conservative closed-loop time constant for IMC/Lambda tuning. Defaults to {defaults.LambdaSeconds} seconds.")).Build())
+          .AddEntry("MaximumDurationSeconds", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription(FormattableString.Invariant($"Maximum total experiment duration, including baseline and response collection. Defaults to {defaults.MaximumDurationSeconds} seconds.")).Build())
+          .AddEntry("MinimumResponseDurationSeconds", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription(FormattableString.Invariant($"Minimum time the excitation must be held before the response may be accepted. Defaults to {defaults.MinimumResponseDurationSeconds} seconds.")).Build())
+          .AddEntry("SettledSlopeTolerance", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription(FormattableString.Invariant($"Maximum absolute measurement change per second considered settled. Defaults to {defaults.SettledSlopeTolerance} measurement units per second.")).Build())
+          .AddEntry("RequiredSettledSamples", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription(FormattableString.Invariant($"Number of consecutive settled samples required before completing the experiment. Defaults to {defaults.RequiredSettledSamples}.")).Build())
+          .AddEntry("ApplyGains", AresSchemaBuilder.Entry(AresDataType.Boolean).AsOptional().WithDescription($"Apply valid recommended gains to the active controller gains when tuning completes. Defaults to {defaults.ApplyGains.ToString().ToLowerInvariant()}.").Build())
+          .Build(),
+        OutputSchema = AresSchemaBuilder.StringEntry().AsOptional().WithDescription("Warning listing defaults used for omitted arguments, if any.").Build()
       },
       new()
       {
@@ -705,41 +716,101 @@ public sealed class PIDController : AresDevice, IPIDController
     _stepResponseAutoTuner.Reset();
   }
 
-  private void ApplyAutoTuneRequest(AutoTuneRequest request)
+  private string? ValidateAutoTuneRequest(AutoTuneRequest request)
   {
-    if(!double.IsFinite(request.BaselineOutput) || request.BaselineOutput < MinOutput || request.BaselineOutput > MaxOutput
-      || !double.IsFinite(request.OutputStep) || request.OutputStep == 0
-      || !double.IsFinite(request.LambdaSeconds) || request.LambdaSeconds <= 0
-      || !double.IsFinite(request.MaximumDurationSeconds) || request.MaximumDurationSeconds <= 0
-      || !double.IsFinite(request.MinimumResponseDurationSeconds) || request.MinimumResponseDurationSeconds < 0
-      || request.MinimumResponseDurationSeconds >= request.MaximumDurationSeconds
-      || !double.IsFinite(request.SettledSlopeTolerance) || request.SettledSlopeTolerance <= 0
-      || request.RequiredSettledSamples < 1)
-      throw new ArgumentException("Auto-tune request contains invalid parameters.", nameof(request));
-
-    _autoTuneRequest = request;
+    if(!double.IsFinite(request.BaselineOutput) || request.BaselineOutput < MinOutput || request.BaselineOutput > MaxOutput)
+      return "BaselineOutput must be within the configured output limits.";
+    if(!double.IsFinite(request.OutputStep) || request.OutputStep == 0)
+      return "OutputStep must be finite and nonzero.";
+    if(!double.IsFinite(request.LambdaSeconds) || request.LambdaSeconds <= 0)
+      return "LambdaSeconds must be finite and positive.";
+    if(!double.IsFinite(request.MaximumDurationSeconds) || request.MaximumDurationSeconds <= 0)
+      return "MaximumDurationSeconds must be finite and positive.";
+    if(!double.IsFinite(request.MinimumResponseDurationSeconds) || request.MinimumResponseDurationSeconds < 0
+      || request.MinimumResponseDurationSeconds >= request.MaximumDurationSeconds)
+      return "MinimumResponseDurationSeconds must be nonnegative and less than MaximumDurationSeconds.";
+    if(!double.IsFinite(request.SettledSlopeTolerance) || request.SettledSlopeTolerance <= 0)
+      return "SettledSlopeTolerance must be finite and positive.";
+    if(request.RequiredSettledSamples < 1)
+      return "RequiredSettledSamples must be positive.";
+    return null;
   }
 
-  private static AutoTuneRequest ParseAutoTuneRequest(List<DeviceCommandArgument> arguments)
+  private CommandResult ExecuteStartAutoTuningCommand(List<DeviceCommandArgument> arguments)
   {
     var defaults = AutoTuneRequest.Default;
-    return new AutoTuneRequest(
-      GetNumber(arguments, "BaselineOutput", defaults.BaselineOutput),
-      GetNumber(arguments, "OutputStep", defaults.OutputStep),
-      GetNumber(arguments, "LambdaSeconds", defaults.LambdaSeconds),
-      GetNumber(arguments, "MaximumDurationSeconds", defaults.MaximumDurationSeconds),
-      GetNumber(arguments, "MinimumResponseDurationSeconds", defaults.MinimumResponseDurationSeconds),
-      GetNumber(arguments, "SettledSlopeTolerance", defaults.SettledSlopeTolerance),
-      (int)GetNumber(arguments, "RequiredSettledSamples", defaults.RequiredSettledSamples),
-      GetBool(arguments, "ApplyGains", defaults.ApplyGains));
+    var defaultsUsed = new List<string>();
+    string? parseError = null;
+    if(!TryGetFiniteNumber("BaselineOutput", defaults.BaselineOutput, out var baselineOutput)
+      || !TryGetFiniteNumber("OutputStep", defaults.OutputStep, out var outputStep)
+      || !TryGetFiniteNumber("LambdaSeconds", defaults.LambdaSeconds, out var lambdaSeconds)
+      || !TryGetFiniteNumber("MaximumDurationSeconds", defaults.MaximumDurationSeconds, out var maximumDurationSeconds)
+      || !TryGetFiniteNumber("MinimumResponseDurationSeconds", defaults.MinimumResponseDurationSeconds, out var minimumResponseDurationSeconds)
+      || !TryGetFiniteNumber("SettledSlopeTolerance", defaults.SettledSlopeTolerance, out var settledSlopeTolerance)
+      || !TryGetFiniteNumber("RequiredSettledSamples", defaults.RequiredSettledSamples, out var requiredSettledSamples)
+      || !TryGetBool("ApplyGains", defaults.ApplyGains, out var applyGains))
+      return Failure(CommandStatusCode.InvalidCommand, parseError!);
+
+    if(requiredSettledSamples != Math.Truncate(requiredSettledSamples))
+      return Failure(CommandStatusCode.InvalidCommand, "RequiredSettledSamples must be a whole number.");
+    if(requiredSettledSamples < 1 || requiredSettledSamples > int.MaxValue)
+      return Failure(CommandStatusCode.OutOfRange, "RequiredSettledSamples must be a positive 32-bit integer.");
+
+    var request = new AutoTuneRequest(baselineOutput, outputStep, lambdaSeconds, maximumDurationSeconds,
+      minimumResponseDurationSeconds, settledSlopeTolerance, (int)requiredSettledSamples, applyGains);
+    if(!TryStartAutoTuning(request, out var validationError))
+      return Failure(CommandStatusCode.OutOfRange, validationError!);
+
+    var response = new CommandResult { Success = true, StatusCode = CommandStatusCode.CommandSuccess };
+
+    if(defaultsUsed.Count > 0)
+    {
+      response.Result = AresValueHelper.CreateString($"Warning: Using defaults for omitted arguments: {string.Join(", ", defaultsUsed)}.");
+      response.StatusCode = CommandStatusCode.SuccessWithWarnings;
+    }
+
+    return response;
+
+    static CommandResult Failure(CommandStatusCode statusCode, string error)
+      => new() { Success = false, StatusCode = statusCode, Error = error };
+
+    bool TryGetFiniteNumber(string name, double fallback, out double value)
+    {
+      value = fallback;
+      var argument = arguments.FirstOrDefault(a => a.ArgName == name);
+      if(argument is null)
+      {
+        defaultsUsed.Add(FormattableString.Invariant($"{name}={fallback}"));
+        return true;
+      }
+
+      if(argument.ArgValue?.TryGetNumericValue(out value) == true && double.IsFinite(value))
+        return true;
+
+      parseError = $"{name} must be a finite number.";
+      return false;
+    }
+
+    bool TryGetBool(string name, bool fallback, out bool value)
+    {
+      value = fallback;
+      var argument = arguments.FirstOrDefault(a => a.ArgName == name);
+      if(argument is null)
+      {
+        defaultsUsed.Add($"{name}={fallback}");
+        return true;
+      }
+
+      if(argument.ArgValue?.HasBoolValue == true)
+      {
+        value = argument.ArgValue.BoolValue;
+        return true;
+      }
+
+      parseError = $"{name} must be a boolean.";
+      return false;
+    }
   }
-
-  private static double GetNumber(List<DeviceCommandArgument> arguments, string name, double fallback)
-    => arguments.FirstOrDefault(a => a.ArgName == name)?.ArgValue.TryGetNumericValue(out var value) == true ? value : fallback;
-
-  private static bool GetBool(List<DeviceCommandArgument> arguments, string name, bool fallback)
-    => arguments.FirstOrDefault(a => a.ArgName == name)?.ArgValue.HasBoolValue == true
-      ? arguments.First(a => a.ArgName == name).ArgValue.BoolValue : fallback;
 
   private double? ProcessAutoTuneSample(double measurement, double deltaSeconds, double setpoint)
   {

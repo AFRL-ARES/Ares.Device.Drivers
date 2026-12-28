@@ -272,6 +272,70 @@ public sealed class PIDControllerTests
     Assert.AreEqual("Idle", state.Fields["AutoTunePhase"].StringValue);
   }
 
+  [DataTestMethod]
+  [DataRow("OutputStep", "-10")]
+  [DataRow("ApplyGains", "true")]
+  public async Task StartAutoTuningCommandRejectsWrongArgumentTypes(string name, string value)
+  {
+    using var controller = CreateController(kp: 1, ki: 0, kd: 0, minOutput: 0, maxOutput: 100);
+    var before = await controller.GetState();
+
+    var result = await controller.ExecuteCommand("StartAutoTuning",
+      [new() { ArgName = name, ArgValue = AresValueHelper.CreateString(value) }], CancellationToken.None);
+
+    Assert.IsFalse(result.Success);
+    Assert.AreEqual(CommandStatusCode.InvalidCommand, result.StatusCode);
+    StringAssert.Contains(result.Error, name);
+    Assert.AreEqual(before, await controller.GetState());
+    Assert.IsFalse(controller.AutoTuningEnabled);
+  }
+
+  [TestMethod]
+  public async Task StartAutoTuningCommandRejectsFractionalSampleCount()
+  {
+    using var controller = CreateController(kp: 1, ki: 0, kd: 0, minOutput: 0, maxOutput: 100);
+
+    var result = await controller.ExecuteCommand("StartAutoTuning",
+      [new() { ArgName = "RequiredSettledSamples", ArgValue = AresValueHelper.CreateNumber(2.5) }], CancellationToken.None);
+
+    Assert.IsFalse(result.Success);
+    Assert.AreEqual(CommandStatusCode.InvalidCommand, result.StatusCode);
+    StringAssert.Contains(result.Error, "RequiredSettledSamples");
+    Assert.IsFalse(controller.AutoTuningEnabled);
+  }
+
+  [TestMethod]
+  public async Task StartAutoTuningCommandReturnsOutOfRangeWithoutArming()
+  {
+    using var controller = CreateController(kp: 1, ki: 0, kd: 0, minOutput: 0, maxOutput: 100);
+    var before = await controller.GetState();
+
+    var result = await controller.ExecuteCommand("StartAutoTuning",
+      [new() { ArgName = "BaselineOutput", ArgValue = AresValueHelper.CreateNumber(101) }], CancellationToken.None);
+
+    Assert.IsFalse(result.Success);
+    Assert.AreEqual(CommandStatusCode.OutOfRange, result.StatusCode);
+    StringAssert.Contains(result.Error, "BaselineOutput");
+    Assert.AreEqual(before, await controller.GetState());
+  }
+
+  [TestMethod]
+  public async Task StartAutoTuningCommandWarnsAboutOmittedArguments()
+  {
+    using var controller = CreateController(kp: 1, ki: 0, kd: 0, minOutput: 0, maxOutput: 100);
+
+    var result = await controller.ExecuteCommand("StartAutoTuning",
+      [new() { ArgName = "BaselineOutput", ArgValue = AresValueHelper.CreateNumber(20) }], CancellationToken.None);
+
+    Assert.IsTrue(result.Success, result.Error);
+    Assert.IsNotNull(result.Result);
+    Assert.AreEqual(CommandStatusCode.SuccessWithWarnings, result.StatusCode);
+    StringAssert.StartsWith(result.Result.StringValue, "Warning:");
+    StringAssert.Contains(result.Result.StringValue, "OutputStep=10");
+    Assert.IsFalse(result.Result.StringValue.Contains("BaselineOutput"));
+    Assert.AreEqual(20, controller.Calculate(0, 0, Seconds(1)), 1e-12);
+  }
+
   [TestMethod]
   public void CalculateCommandUsesTimestampInterval()
   {
