@@ -230,19 +230,19 @@ public sealed class FlirCM3Camera : AresDevice, IAsyncDisposable
       {
         Name = FlirCM3Command.GetLatestImage.ToString(),
         Description = "Returns the latest captured TIFF image bytes.",
-        OutputSchema = AresSchemaBuilder.Entry(AresDataType.ByteArray).Build()
+        OutputSchema = AresSchemaBuilder.Entry(AresDataType.ByteArray).WithDescription("Latest captured image data in TIFF format.").Build()
       },
       new()
       {
         Name = FlirCM3Command.GetDisplayImage.ToString(),
         Description = "Returns the latest preview image bytes.",
-        OutputSchema = AresSchemaBuilder.Entry(AresDataType.ByteArray).Build()
+        OutputSchema = AresSchemaBuilder.Entry(AresDataType.ByteArray).WithDescription("Latest preview image data.").Build()
       },
       new()
       {
         Name = FlirCM3Command.GetLatestImagePath.ToString(),
         Description = "Returns the file path to the latest captured image.",
-        OutputSchema = AresSchemaBuilder.StringEntry().Build()
+        OutputSchema = AresSchemaBuilder.StringEntry().WithDescription("File path of the latest captured image.").Build()
       }
     });
   }

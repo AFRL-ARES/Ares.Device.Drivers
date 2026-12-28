@@ -270,7 +270,7 @@ public class LindbergTubeFurnace : AresDevice
       { 
         Name = TubeFurnaceCommand.SetSetpoint.ToString(), 
         Description = "Sets a new target setpoint for the furnace.",
-        InputSchema = AresSchemaBuilder.Empty().AddEntry(TubeFurnaceParameter.Setpoint.ToString(), AresSchemaBuilder.NumberEntry().Build()).Build()
+        InputSchema = AresSchemaBuilder.Empty().AddEntry(TubeFurnaceParameter.Setpoint.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Target furnace temperature setpoint.").Build()).Build()
       },
       new() 
       { 
@@ -283,9 +283,9 @@ public class LindbergTubeFurnace : AresDevice
         Name = TubeFurnaceCommand.SetAndWaitForSetpoint.ToString(), 
         Description = "Sets a new setpoint and waits for the temperature to be within the given delta.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry(TubeFurnaceParameter.Setpoint.ToString(), AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry(TubeFurnaceParameter.TemperatureDelta.ToString(), AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry(TubeFurnaceParameter.Timeout.ToString(), AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry(TubeFurnaceParameter.Setpoint.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Target furnace temperature setpoint.").Build())
+          .AddEntry(TubeFurnaceParameter.TemperatureDelta.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Allowed difference from the target temperature.").Build())
+          .AddEntry(TubeFurnaceParameter.Timeout.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Maximum time to wait for the target temperature.").Build())
           .Build() 
       }
     };

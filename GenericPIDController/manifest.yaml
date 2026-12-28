@@ -1,0 +1,56 @@
+device_type_name: "Generic PID Controller"
+driver_id: "generic_pid_controller_v1"
+version: "1.0.0"
+connection_type: "None"
+assembly_name: "GenericPIDController.dll"
+
+settings:
+  - key: "Kp"
+    display_name: "Proportional Gain"
+    type: "number"
+    description: "Proportional gain applied to the current control error."
+
+  - key: "Ki"
+    display_name: "Integral Gain"
+    type: "number"
+    description: "Integral gain applied to the accumulated control error."
+
+  - key: "Kd"
+    display_name: "Derivative Gain"
+    type: "number"
+    description: "Derivative gain applied to the measurement rate of change."
+
+  - key: "MinOutput"
+    display_name: "Minimum Output"
+    type: "number"
+    description: "Lower inclusive limit applied to the controller output."
+
+  - key: "MaxOutput"
+    display_name: "Maximum Output"
+    type: "number"
+    description: "Upper inclusive limit applied to the controller output."
+
+  - key: "DerivativeFilterCoefficient"
+    display_name: "Derivative Filter Coefficient"
+    type: "number"
+    description: "Weight of the newest derivative sample, from 0 (fully filtered) to 1 (unfiltered)."
+
+  - key: "AutoTuneMethod"
+    display_name: "Auto-Tune Method"
+    type: "string"
+    description: "Default step-response tuning method used by runtime auto-tune commands."
+    constraints:
+      options:
+      - "IMC"
+      - "Lambda"
+      - "CohenCoon"
+
+  - key: "InputResolution"
+    display_name: "Input Resolution"
+    type: "number"
+    description: "Setpoint and measurement increment. Use zero to keep full numeric precision."
+
+  - key: "OutputResolution"
+    display_name: "Output Resolution"
+    type: "number"
+    description: "Actuator command increment. Use zero to keep full numeric precision."

@@ -137,8 +137,8 @@ public class ChemyxPump : AresDevice, IChemyxPump
         Name = ChemyxPumpCommand.Start.ToString(),
         Description = "Starts the pump.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry("Mode", AresSchemaBuilder.NumberEntry().AsOptional().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
+          .AddEntry("Mode", AresSchemaBuilder.NumberEntry().AsOptional().WithDescription("Optional pump start mode.").Build())
           .Build()
       },
       new()
@@ -146,7 +146,7 @@ public class ChemyxPump : AresDevice, IChemyxPump
         Name = ChemyxPumpCommand.Stop.ToString(),
         Description = "Stops the pump.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
           .Build()
       },
       new()
@@ -154,7 +154,7 @@ public class ChemyxPump : AresDevice, IChemyxPump
         Name = ChemyxPumpCommand.Pause.ToString(),
         Description = "Pauses the pump.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
           .Build()
       },
       new()
@@ -162,8 +162,8 @@ public class ChemyxPump : AresDevice, IChemyxPump
         Name = ChemyxPumpCommand.SetRate.ToString(),
         Description = "Sets the flow rate.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry("Rate", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
+          .AddEntry("Rate", AresSchemaBuilder.NumberEntry().WithDescription("Target pump flow rate.").Build())
           .Build()
       },
       new()
@@ -171,8 +171,8 @@ public class ChemyxPump : AresDevice, IChemyxPump
         Name = ChemyxPumpCommand.SetVolume.ToString(),
         Description = "Sets the target volume.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry("Volume", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
+          .AddEntry("Volume", AresSchemaBuilder.NumberEntry().WithDescription("Target dispense volume.").Build())
           .Build()
       },
       new()
@@ -180,43 +180,44 @@ public class ChemyxPump : AresDevice, IChemyxPump
         Name = ChemyxPumpCommand.SetDiameter.ToString(),
         Description = "Sets the inner diameter of the syringe.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry("Diameter", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
+          .AddEntry("Diameter", AresSchemaBuilder.NumberEntry().WithDescription("Inner syringe diameter.").Build())
           .Build(),
-        OutputSchema = AresSchemaBuilder.NumberEntry().Build()
+        OutputSchema = AresSchemaBuilder.NumberEntry().WithDescription("Value returned by the pump.").Build()
       },
       new()
       {
         Name = ChemyxPumpCommand.SetUnits.ToString(),
         Description = "Sets the measurement units for the pump.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry(ChemyxParameter.Units.ToString(), AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
+          .AddEntry(ChemyxParameter.Units.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Measurement unit selection.").Build())
           .Build(),
-        OutputSchema = AresSchemaBuilder.NumberEntry().Build()
+        OutputSchema = AresSchemaBuilder.NumberEntry().WithDescription("Value returned by the pump.").Build()
       },
       new()
       {
         Name = ChemyxPumpCommand.SetDelay.ToString(),
         Description = "Sets the start delay time in seconds.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry(ChemyxParameter.Delay.ToString(), AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
+          .AddEntry(ChemyxParameter.Delay.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Start delay in seconds.").Build())
           .Build(),
-        OutputSchema = AresSchemaBuilder.NumberEntry().Build()
+        OutputSchema = AresSchemaBuilder.NumberEntry().WithDescription("Value returned by the pump.").Build()
       },
       new()
       {
         Name = ChemyxPumpCommand.SetTime.ToString(),
         Description = "Sets the runtime in minutes.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
-          .AddEntry(ChemyxParameter.Time.ToString(), AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
+          .AddEntry(ChemyxParameter.Time.ToString(), AresSchemaBuilder.NumberEntry().WithDescription("Pump runtime in minutes.").Build())
           .Build(),
         OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct)
+          .WithDescription("Applied rate and runtime returned by the pump.")
           .WithStructSchema(s => s
-            .AddEntry("Rate", AresDataType.Number, false)
-            .AddEntry("Time", AresDataType.Number, false))
+            .AddEntry("Rate", AresDataType.Number, false, "Applied pump flow rate.")
+            .AddEntry("Time", AresDataType.Number, false, "Applied pump runtime in minutes."))
           .Build()
       },
       new()
@@ -224,32 +225,33 @@ public class ChemyxPump : AresDevice, IChemyxPump
         Name = ChemyxPumpCommand.GetDispensedVolume.ToString(),
         Description = "Gets the volume dispensed by the pump.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
           .Build(),
-        OutputSchema = AresSchemaBuilder.NumberEntry().Build()
+        OutputSchema = AresSchemaBuilder.NumberEntry().WithDescription("Value returned by the pump.").Build()
       },
       new()
       {
         Name = ChemyxPumpCommand.GetElapsedTime.ToString(),
         Description = "Gets the elapsed time since the pump started running.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
           .Build(),
-        OutputSchema = AresSchemaBuilder.NumberEntry().Build()
+        OutputSchema = AresSchemaBuilder.NumberEntry().WithDescription("Value returned by the pump.").Build()
       },
       new()
       {
         Name = ChemyxPumpCommand.GetLimitParameter.ToString(),
         Description = "Gets the hardware limit parameters of the pump.",
         InputSchema = AresSchemaBuilder.Empty()
-          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().Build())
+          .AddEntry("PumpIndex", AresSchemaBuilder.NumberEntry().WithDescription("One-based index of the pump to control.").Build())
           .Build(),
         OutputSchema = AresSchemaBuilder.Entry(AresDataType.Struct)
+          .WithDescription("Pump hardware operating limits.")
           .WithStructSchema(s => s
-            .AddEntry("MaxRate", AresDataType.Number, false)
-            .AddEntry("MinRate", AresDataType.Number, false)
-            .AddEntry("MaxVolume", AresDataType.Number, false)
-            .AddEntry("MinVolume", AresDataType.Number, false))
+            .AddEntry("MaxRate", AresDataType.Number, false, "Maximum permitted flow rate.")
+            .AddEntry("MinRate", AresDataType.Number, false, "Minimum permitted flow rate.")
+            .AddEntry("MaxVolume", AresDataType.Number, false, "Maximum permitted dispense volume.")
+            .AddEntry("MinVolume", AresDataType.Number, false, "Minimum permitted dispense volume."))
           .Build()
       }
     });
